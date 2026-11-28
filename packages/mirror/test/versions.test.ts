@@ -5,9 +5,12 @@ import { Document, type FeatureFlag } from "@frdt/frdt";
 import { UnitProp, generateUnitConfig } from "@mirage-x/core";
 
 import {
+  WARNING_PARTS_SHOWN,
+  formatWarning,
   partVersions,
   typeVersionWarnings,
   type VersionSource,
+  type Warning,
 } from "../src/frdt/versions.js";
 import { generateSimpleFrame } from "../src/frame/simpleFrame/index.js";
 import { generateClient } from "../src/generateClient.js";
@@ -21,6 +24,9 @@ const part = (label: string, version: string, featureFlags: FeatureFlag[]) => ({
   doc: Document.empty(label, version, featureFlags),
 });
 
+/** The warnings as `generateClient` prints them. */
+const texts = (warnings: Warning[]) => warnings.map((w) => formatWarning(w));
+
 describe("partVersions", () => {
   it("takes the oldest version and the flags every part has", () => {
     const result = partVersions([
@@ -31,10 +37,12 @@ describe("partVersions", () => {
     assert.equal(result.versionNumber, "2026.8.1.10");
     assert.deepEqual(result.featureFlags, flags("A", ["B", 1]));
     // Within the span: the differing and dropped flags are reported.
-    assert.deepEqual(result.warnings.length, 3);
-    assert.match(result.warnings[0]!, /FeatureFlag B differs .* uses 1: frame 2, core 1, unit 3$/);
-    assert.match(result.warnings[1]!, /FeatureFlag C .*: core$/);
-    assert.match(result.warnings[2]!, /FeatureFlag D .*: frame, core$/);
+    const [b, c, d] = texts(result.warnings);
+    assert.equal(result.warnings.length, 3);
+    // Only the parts with another value than the output's.
+    assert.match(b!, /FeatureFlag B differs .* uses 1, .*: frame 2, unit 3$/);
+    assert.match(c!, /FeatureFlag C .*: core$/);
+    assert.match(d!, /FeatureFlag D .*: frame, core$/);
   });
 
   it("compares versions as numbers", () => {
@@ -52,10 +60,10 @@ describe("partVersions", () => {
     ]);
     assert.equal(result.versionNumber, "2026.1.2.3");
     assert.equal(result.warnings.length, 1);
-    assert.match(result.warnings[0]!, /unit 2026\.1\.2\.3, frame 2026\.9\.18\.82/);
+    assert.match(texts(result.warnings)[0]!, /unit 2026\.1\.2\.3, frame 2026\.9\.18\.82/);
   });
 
-  it("names a few parts in a warning and all of them in the details", () => {
+  it("names a few parts in a warning, all of them when asked", () => {
     const units = Array.from({ length: 10 }, (_, i) =>
       part(`Test/Unit${i}`, `2024.7.${i + 1}.1`, flags()),
     );
@@ -63,17 +71,27 @@ describe("partVersions", () => {
       part("frame", "2026.9.18.82", flags("A")),
       ...units,
     ]);
-    assert.deepEqual(result.warnings, [
+    assert.deepEqual(texts(result.warnings), [
       "Parts were saved by Resonite versions more than 90 days apart " +
         "(2024.7.1.1 to 2026.9.18.82); the output uses the oldest " +
-        "(2024.7.1.1); oldest first: 11 parts: Test/Unit0 2024.7.1.1, " +
-        "Test/Unit1 2024.7.2.1, Test/Unit2 2024.7.3.1, … and 8 more",
-      "FeatureFlag A is left out because some parts do not have it: " +
-        "10 parts: Test/Unit0, Test/Unit1, Test/Unit2, … and 7 more",
+        "(2024.7.1.1); oldest first (11 parts): Test/Unit0 2024.7.1.1, " +
+        "Test/Unit1 2024.7.2.1, … frame 2026.9.18.82 (and 8 more)",
+      "FeatureFlag A is left out because some parts do not have it " +
+        "(10 parts): Test/Unit0, Test/Unit1, Test/Unit2 and 7 more",
     ]);
-    assert.equal(result.details.length, 2);
-    assert.match(result.details[0]!, /Test\/Unit9 2024\.7\.10\.1, frame 2026/);
-    assert.match(result.details[1]!, /Test\/Unit8, Test\/Unit9$/);
+    const full = result.warnings.map((w) => formatWarning(w, true));
+    assert.match(full[0]!, /Test\/Unit9 2024\.7\.10\.1, frame 2026\.9\.18\.82$/);
+    assert.match(full[1]!, /: Test\/Unit0, .*, Test\/Unit9$/);
+  });
+
+  it("cuts a list only when it is longer than one more part", () => {
+    const warning = (n: number): Warning => ({
+      message: "M",
+      parts: Array.from({ length: n }, (_, i) => `p${i}`),
+    });
+    assert.equal(WARNING_PARTS_SHOWN, 3);
+    assert.equal(formatWarning(warning(4)), "M: p0, p1, p2, p3");
+    assert.equal(formatWarning(warning(5)), "M (5 parts): p0, p1, p2 and 2 more");
   });
 
   it("is quiet when the parts agree", () => {
@@ -85,7 +103,6 @@ describe("partVersions", () => {
       versionNumber: "2026.9.18.82",
       featureFlags: flags("A", "B"),
       warnings: [],
-      details: [],
     });
   });
 });
@@ -101,20 +118,32 @@ describe("typeVersionWarnings", () => {
   it("lists the parts whose entry differs from the output's", () => {
     const output = withType("output", 2).doc;
     assert.deepEqual(
-      typeVersionWarnings(output, [
-        withType("core", 2),
-        withType("Test/A", null),
-        withType("Test/B", 1),
-        part("Test/C", "2026.9.18.82", flags()),
-      ]).warnings,
+      texts(
+        typeVersionWarnings(output, [
+          withType("core", 2),
+          withType("Test/A", null),
+          withType("Test/B", 1),
+          part("Test/C", "2026.9.18.82", flags()),
+        ]),
+      ),
       [`TypeVersion of ${GRABBABLE} is 2 in the output but differs in: Test/A 0, Test/B 1`],
     );
   });
 
+  it("cuts a long list of parts", () => {
+    const output = withType("output", 2).doc;
+    const parts = Array.from({ length: 6 }, (_, i) => withType(`Test/U${i}`, 1));
+    assert.deepEqual(texts(typeVersionWarnings(output, parts)), [
+      `TypeVersion of ${GRABBABLE} is 2 in the output but differs in ` +
+        "(6 parts): Test/U0 1, Test/U1 1, Test/U2 1 and 3 more",
+    ]);
+  });
+
   it("is quiet when the entries match", () => {
     assert.deepEqual(
-      typeVersionWarnings(withType("output", null).doc, [withType("core", null)])
-        .warnings,
+      typeVersionWarnings(withType("output", null).doc, [
+        withType("core", null),
+      ]),
       [],
     );
   });
@@ -189,7 +218,7 @@ describe('partVersions with "frame"', () => {
     );
     assert.equal(result.versionNumber, "2026.9.18.82");
     assert.deepEqual(result.featureFlags, flags("A", ["B", 2]));
-    assert.deepEqual(result.warnings, [
+    assert.deepEqual(texts(result.warnings), [
       "FeatureFlag A is kept from the frame but is missing in: Test/Unit",
       "FeatureFlag B is the frame's (2) in the output but differs in: core 1",
       "FeatureFlag C is left out because the frame does not have it: core",
@@ -206,7 +235,21 @@ describe('partVersions with "frame"', () => {
     );
     assert.equal(result.versionNumber, "2026.9.18.82");
     assert.equal(result.warnings.length, 1);
-    assert.match(result.warnings[0]!, /the output uses the frame's \(2026\.9\.18\.82\)/);
+    assert.match(texts(result.warnings)[0]!, /the output uses the frame's \(2026\.9\.18\.82\)/);
+  });
+
+  it("cuts long lists in frame mode too", () => {
+    const units = Array.from({ length: 6 }, (_, i) =>
+      part(`Test/U${i}`, "2026.9.18.82", flags()),
+    );
+    const result = partVersions(
+      [part("frame", "2026.9.18.82", flags("A")), ...units],
+      "frame",
+    );
+    assert.deepEqual(texts(result.warnings), [
+      "FeatureFlag A is kept from the frame but is missing in (6 parts): " +
+        "Test/U0, Test/U1, Test/U2 and 3 more",
+    ]);
   });
 });
 

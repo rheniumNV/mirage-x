@@ -3,6 +3,8 @@ import { Document } from "@frdt/frdt";
 import { assetPath } from "./assets.js";
 import { readFeedback } from "./feedback/feedbackFile.js";
 import {
+  WARNING_PARTS_SHOWN,
+  formatWarning,
   partVersions,
   typeVersionWarnings,
   type Part,
@@ -121,17 +123,18 @@ export const generateClient = ({
     ),
   ];
   // `output` still has the frame's version and flags here.
-  const { versionNumber, featureFlags, warnings, details } = partVersions(
+  const { versionNumber, featureFlags, warnings } = partVersions(
     [{ label: "frame", doc: output }, ...imported],
     versionSource,
   );
-  const typeVersions = typeVersionWarnings(output, imported);
-  // Each warning names a few parts; the debug output names all of them.
-  for (const warning of [...warnings, ...typeVersions.warnings]) {
-    console.warn(warning);
+  // A warning names a few parts; MIRAGE_X_FULL_WARNINGS=1 names all of them.
+  const full = Boolean(process.env.MIRAGE_X_FULL_WARNINGS);
+  const all = [...warnings, ...typeVersionWarnings(output, imported)];
+  for (const warning of all) {
+    console.warn(formatWarning(warning, full));
   }
-  for (const detail of [...details, ...typeVersions.details]) {
-    console.debug(detail);
+  if (!full && all.some((w) => w.parts.length > WARNING_PARTS_SHOWN + 1)) {
+    console.warn("Set MIRAGE_X_FULL_WARNINGS=1 to list every part.");
   }
   output.setVersionNumber(versionNumber);
   output.setFeatureFlags(featureFlags);
