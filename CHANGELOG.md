@@ -2,6 +2,18 @@
 
 `@mirage-x/core`, `@mirage-x/server` and `@mirage-x/mirror` are released together with the same version.
 
+## 0.1.2
+
+- `@mirage-x/server`:
+  - Fixed: a second `init` message on a connection mounted another app and left the first one (and its send interval) running; only the first `init` is handled now, and one after the connection is closed is ignored.
+  - Fixed: a connection whose `init` timed out was cleaned up twice and called `onClose` twice.
+- `@mirage-x/mirror`:
+  - `attachFrame({ inputPath, outputPath, expectedFrameCode })` (type `AttachFrameOptions`) makes a frame's `ResFeedback.brson` from a fetched feedback, like `attachSimpleFrame` / `attachInstallFrame`, for a frame with its own `Static.FrameCode`. It returns `false` when the feedback is a different frame.
+  - `build()` version warnings (Resonite versions more than 90 days apart, FeatureFlags, TypeVersions) name at most three parts and how many more there are; the version warning gives the oldest-to-newest range, and "FeatureFlag differs" names only the parts with another value. Set `MIRAGE_X_FULL_WARNINGS=1` to list every part.
+  - `build()` checks on every build that the output has MirageX's ENV at the frame's `DV/ENV` and the core's `Main/DV/ENV`, and fails at once for a frame with another layout.
+  - Fixed: rebuilding a changed output also rewrote `Env.Version.Current` in the ENV of another app embedded in the frame or in a Unit, and `compareOutput` ignored its version. Only MirageX's own ENV slots are updated and ignored now; when a `DV` holds more than one ENV, MirageX's is the last (attach warns about this).
+  - Fixed: attaching a feedback cleared `Static.Web.Host` and `Env.Host.Fallback` whatever they held, removing the production host of another app embedded in a frame. They, a cloud variable's host fallback and a `WebsocketClient` URL are now cleared only when they hold a local host (`localhost`, a name without a dot, `.local` and similar, a loopback, private, shared or link-local IP) or an `http://` / `ws://` URL.
+
 ## 0.1.1
 
 - `@mirage-x/server`:
