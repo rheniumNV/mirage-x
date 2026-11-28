@@ -32,6 +32,10 @@ export class Connection {
 
   event_count = 0;
   events: UnitChangeClientEvent[] = [];
+  /** An init message has been received (only the first is handled). */
+  private initialized = false;
+  /** Cleaned up after the socket closed or the init timed out. */
+  private closed = false;
   eventSendInterval: ReturnType<typeof setInterval> | undefined;
 
   addEventCount = () => {
@@ -70,6 +74,16 @@ export class Connection {
 
         switch (data.type) {
           case "init": {
+            // One app per connection: a second init would leave the first
+            // app (and its send interval) running, and one after clean()
+            // would never be closed (a closing socket still delivers
+            // messages).
+            if (this.initialized || this.closed) {
+              const why = this.closed ? "closed" : "already initialized";
+              console.warn("ignored init:", why, this.id);
+              return;
+            }
+            this.initialized = true;
             const eventType = data.data.eventType ?? "sync";
             if (eventType !== "sync") {
               console.warn("unsupported eventType", eventType);
@@ -143,7 +157,11 @@ export class Connection {
       }
     });
 
+    // Runs at most once: on close, and on the init timeout (whose ws.close()
+    // then emits close again).
     const clean = () => {
+      if (this.closed) return;
+      this.closed = true;
       clearTimeout(initTimeout);
       this.logicManager?.close();
       this.logicManager = undefined;
