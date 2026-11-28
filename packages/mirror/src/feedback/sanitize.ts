@@ -106,7 +106,8 @@ const looksLikeHost = (value: string) => {
   const trimmed = value.trim().replace(/^@/, "");
   return (
     /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ||
-    /^[^\s/]+:\d+(\/|$)/.test(trimmed) ||
+    // name:port, where the name has a letter (not a time like 10:30)
+    /^[^\s/:]*[a-z][^\s/:]*:\d{2,5}(\/|$)/i.test(trimmed) ||
     /^\[[0-9a-f:.%]+\]/i.test(trimmed) ||
     (/^[^\s/]+\.[^\s/]+/.test(trimmed) && !/\s/.test(trimmed)) ||
     hostOf(trimmed) === "localhost"

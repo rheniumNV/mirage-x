@@ -328,7 +328,8 @@ describe("sanitizeFeedback", () => {
     assert.deepEqual(fallbacksAfterSanitize("localhost:3100"), [""]);
     assert.deepEqual(fallbacksAfterSanitize("192.168.1.2"), [""]);
     assert.deepEqual(fallbacksAfterSanitize("app.example.com"), ["app.example.com"]);
-    for (const text of ["Guest", "My App", "true", "42", "mypc"]) {
+    assert.deepEqual(fallbacksAfterSanitize("ws://mypc:3100/"), [""]);
+    for (const text of ["Guest", "My App", "true", "42", "mypc", "10:30", "3:1"]) {
       assert.deepEqual(fallbacksAfterSanitize(text), [text], text);
     }
   });
