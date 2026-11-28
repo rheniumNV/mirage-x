@@ -69,17 +69,24 @@ export const attachCore = (option: AttachFeedbackPaths): void => {
   });
 };
 
+export type AttachFrameOptions = AttachFeedbackPaths & {
+  /** The frame's `Static.FrameCode` (a feedback with another is skipped). */
+  expectedFrameCode: string;
+};
+
 /**
  * A frame: the whole feedback without the core (`AppRoot/Main`) and the
- * environment (`DV/ENV`). Skipped with a warning when the feedback is a
- * different frame (`Static.FrameCode`).
+ * environment (`DV/ENV`), written as `ResFeedback.brson` in `outputPath` for
+ * `generateSimpleFrameFromFeedback` / `generateInstallFrameFromFeedback`.
+ * Skipped with a warning when the feedback is a different frame
+ * (`Static.FrameCode`), and then returns `false`; fails without one. (An
+ * unchanged frame is not rewritten.)
  */
-const attachFrame = (
-  option: AttachFeedbackPaths & {
-    expectedFrameCode: string;
-    label: string;
-  },
-): void => {
+export const attachFrame = (option: AttachFrameOptions): boolean =>
+  attachFrameAs(option, `frame ${option.expectedFrameCode}`);
+
+/** `attachFrame`, naming the frame `label` in the log. */
+const attachFrameAs = (option: AttachFrameOptions, label: string): boolean => {
   const doc = readStagedFeedback(option.inputPath);
   const root = doc.root();
 
@@ -95,7 +102,7 @@ const attachFrame = (
     console.warn(
       `FrameCode is not ${option.expectedFrameCode}. FrameCode: ${frameCode}`,
     );
-    return;
+    return false;
   }
 
   doc.removeSlot(requireChild(appRootOf(doc), "Main"));
@@ -105,22 +112,18 @@ const attachFrame = (
     outputDir: option.outputPath,
     part: extractPart(doc, root),
     meta: readStagedMeta(option.inputPath),
-    label: option.label,
+    label,
   });
+  return true;
 };
 
 export const attachSimpleFrame = (option: AttachFeedbackPaths): void => {
-  attachFrame({
-    ...option,
-    expectedFrameCode: "Simple",
-    label: "simple frame",
-  });
+  attachFrameAs({ ...option, expectedFrameCode: "Simple" }, "simple frame");
 };
 
 export const attachInstallFrame = (option: AttachFeedbackPaths): void => {
-  attachFrame({
-    ...option,
-    expectedFrameCode: "InstalledAvatar",
-    label: "install frame",
-  });
+  attachFrameAs(
+    { ...option, expectedFrameCode: "InstalledAvatar" },
+    "install frame",
+  );
 };
