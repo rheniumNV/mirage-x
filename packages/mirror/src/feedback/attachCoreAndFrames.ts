@@ -70,10 +70,8 @@ export const attachCore = (option: AttachFeedbackPaths): void => {
 };
 
 export type AttachFrameOptions = AttachFeedbackPaths & {
-  /** The frame's `Static.FrameCode`; another frame is skipped. */
+  /** The frame's `Static.FrameCode` (a feedback with another is skipped). */
   expectedFrameCode: string;
-  /** Names the frame in the log (default: `frame <expectedFrameCode>`). */
-  label?: string;
 };
 
 /**
@@ -81,9 +79,14 @@ export type AttachFrameOptions = AttachFeedbackPaths & {
  * environment (`DV/ENV`), written as `ResFeedback.brson` in `outputPath` for
  * `generateSimpleFrameFromFeedback` / `generateInstallFrameFromFeedback`.
  * Skipped with a warning when the feedback is a different frame
- * (`Static.FrameCode`); fails without one. Returns whether it was written.
+ * (`Static.FrameCode`), and then returns `false`; fails without one. (An
+ * unchanged frame is not rewritten.)
  */
-export const attachFrame = (option: AttachFrameOptions): boolean => {
+export const attachFrame = (option: AttachFrameOptions): boolean =>
+  attachFrameAs(option, `frame ${option.expectedFrameCode}`);
+
+/** `attachFrame`, naming the frame `label` in the log. */
+const attachFrameAs = (option: AttachFrameOptions, label: string): boolean => {
   const doc = readStagedFeedback(option.inputPath);
   const root = doc.root();
 
@@ -109,23 +112,18 @@ export const attachFrame = (option: AttachFrameOptions): boolean => {
     outputDir: option.outputPath,
     part: extractPart(doc, root),
     meta: readStagedMeta(option.inputPath),
-    label: option.label ?? `frame ${option.expectedFrameCode}`,
+    label,
   });
   return true;
 };
 
 export const attachSimpleFrame = (option: AttachFeedbackPaths): void => {
-  attachFrame({
-    ...option,
-    expectedFrameCode: "Simple",
-    label: "simple frame",
-  });
+  attachFrameAs({ ...option, expectedFrameCode: "Simple" }, "simple frame");
 };
 
 export const attachInstallFrame = (option: AttachFeedbackPaths): void => {
-  attachFrame({
-    ...option,
-    expectedFrameCode: "InstalledAvatar",
-    label: "install frame",
-  });
+  attachFrameAs(
+    { ...option, expectedFrameCode: "InstalledAvatar" },
+    "install frame",
+  );
 };
