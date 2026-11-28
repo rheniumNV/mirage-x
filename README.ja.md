@@ -210,14 +210,14 @@ server.listen(3100);
    作業用のファイル `ResFeedbackOriginal.brson` と `ResFeedbackMetaOriginal.json` は gitignore し、各 Unit の `ResFeedback.brson`（と `ResFeedbackMeta.json`）をコミットします。
 4. `output.brson` をビルドし直します。
 
-取り込み時には、開発環境の接続先（`Static.Web.Host`、`http://` / `ws://` の URL）を空にします。中身が変わっていない Unit は書き換えません。
+取り込み時には、開発環境の接続先（`Static.Web.Host` などに入った `localhost` やプライベート IP などのローカルのホスト、`http://` / `ws://` の URL）を空にします。それ以外のホスト（frame に埋め込まれた別アプリの接続先など）は残します。中身が変わっていない Unit は書き換えません。
 
 ## Resonite のバージョン
 
 `output.brson` は、Resonite が別々の時期に保存した `.brson` を組み合わせたものです。`@mirage-x/mirror` に同梱の core と frame、それに各 Unit の feedback です。
 
 - 出力の `VersionNumber` は core・frame・各 Unit のうち一番古いものに合わせ、`FeatureFlags` はそのすべてが持つものだけにします。これで、Resonite は読み込み時に古いバージョンで保存されたデータを変換します。変換は出力全体にかかるので、Unit の feedback は、できるだけ同梱の core に近いバージョンの Resonite で保存してください。
-- `build` は、それらのバージョンが 90 日より離れているとき、フィーチャーフラグを外したときや値が違うとき、core や Unit の `TypeVersions` が出力と違うときに警告します。
+- `build` は、それらのバージョンが 90 日より離れているとき、フィーチャーフラグを外したときや値が違うとき、core や Unit の `TypeVersions` が出力と違うときに警告します。警告には数件のパーツと残りの件数だけを出します。すべてのパーツを出すには `MIRAGE_X_FULL_WARNINGS=1` を設定します。
 - feedback のない Unit は core のバージョンを使い、出力のバージョンを下げません。
 - 代わりに frame の `VersionNumber` と `FeatureFlags` をそのまま使うには、`build` の設定で `versionSource: "frame"` を指定します（既定は `"oldest"`）。この場合、core や Unit にある古いバージョンの Resonite で保存されたデータは変換されません。`build` は、frame と違うフラグについて警告します。バージョンが 90 日より離れているときと、`TypeVersions` が違うときの警告も出ます。
 
