@@ -74,8 +74,8 @@ describe("partVersions", () => {
     assert.deepEqual(texts(result.warnings), [
       "Parts were saved by Resonite versions more than 90 days apart " +
         "(2024.7.1.1 to 2026.9.18.82); the output uses the oldest " +
-        "(2024.7.1.1); oldest first (11 parts): Test/Unit0 2024.7.1.1, " +
-        "Test/Unit1 2024.7.2.1, … frame 2026.9.18.82 (and 8 more)",
+        "(2024.7.1.1) (11 parts, oldest first): Test/Unit0 2024.7.1.1, " +
+        "Test/Unit1 2024.7.2.1, … 8 more …, frame 2026.9.18.82",
       "FeatureFlag A is left out because some parts do not have it " +
         "(10 parts): Test/Unit0, Test/Unit1, Test/Unit2 and 7 more",
     ]);

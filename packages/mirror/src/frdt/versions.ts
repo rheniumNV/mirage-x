@@ -40,8 +40,11 @@ export type PartVersions = {
 export type Warning = {
   message: string;
   parts: string[];
-  /** Name the first and the last parts when the list is cut (a range). */
-  ends?: boolean;
+  /**
+   * The parts are in order (e.g. `"oldest first"`); a cut list names the
+   * first and the last ones.
+   */
+  order?: string;
 };
 
 /** How many parts a cut list names. */
@@ -52,18 +55,19 @@ export const WARNING_PARTS_SHOWN = 3;
  * when naming one more part would be as short as `and 1 more`.
  */
 export const formatWarning = (
-  { message, parts, ends = false }: Warning,
+  { message, parts, order }: Warning,
   full = false,
 ): string => {
+  const label = order ? `${parts.length} parts, ${order}` : "";
   if (full || parts.length <= WARNING_PARTS_SHOWN + 1) {
-    return `${message}: ${parts.join(", ")}`;
+    return `${message}${label && ` (${label})`}: ${parts.join(", ")}`;
   }
   const more = parts.length - WARNING_PARTS_SHOWN;
-  const shown = ends
-    ? `${parts.slice(0, WARNING_PARTS_SHOWN - 1).join(", ")}, … ` +
-      `${parts[parts.length - 1]} (and ${more} more)`
+  const shown = order
+    ? `${parts.slice(0, WARNING_PARTS_SHOWN - 1).join(", ")}, ` +
+      `… ${more} more …, ${parts[parts.length - 1]}`
     : `${parts.slice(0, WARNING_PARTS_SHOWN).join(", ")} and ${more} more`;
-  return `${message} (${parts.length} parts): ${shown}`;
+  return `${message} (${label || `${parts.length} parts`}): ${shown}`;
 };
 
 /** Parts further apart than this are reported. */
@@ -114,9 +118,9 @@ export const partVersions = (
       message:
         `Parts were saved by Resonite versions more than ` +
         `${VERSION_SPAN_WARNING_DAYS} days apart (${oldest.versionNumber} ` +
-        `to ${newest.versionNumber}); the output uses ${uses}; oldest first`,
+        `to ${newest.versionNumber}); the output uses ${uses}`,
       parts: sorted.map((v) => `${v.label} ${v.versionNumber}`),
-      ends: true,
+      order: "oldest first",
     });
   }
 

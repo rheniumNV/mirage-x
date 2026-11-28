@@ -128,7 +128,7 @@ export const generateClient = ({
     versionSource,
   );
   // A warning names a few parts; MIRAGE_X_FULL_WARNINGS=1 names all of them.
-  const full = Boolean(process.env.MIRAGE_X_FULL_WARNINGS);
+  const full = /^(1|true)$/i.test(process.env.MIRAGE_X_FULL_WARNINGS ?? "");
   const all = [...warnings, ...typeVersionWarnings(output, imported)];
   for (const warning of all) {
     console.warn(formatWarning(warning, full));
