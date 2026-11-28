@@ -32,7 +32,7 @@ export class Connection {
 
   event_count = 0;
   events: UnitChangeClientEvent[] = [];
-  /** An init message has been handled (only the first is). */
+  /** An init message has been received (only the first is handled). */
   private initialized = false;
   /** Cleaned up after the socket closed or the init timed out. */
   private closed = false;
@@ -75,9 +75,12 @@ export class Connection {
         switch (data.type) {
           case "init": {
             // One app per connection: a second init would leave the first
-            // app (and its send interval) running.
+            // app (and its send interval) running, and one after clean()
+            // would never be closed (a closing socket still delivers
+            // messages).
             if (this.initialized || this.closed) {
-              console.warn("ignored init", this.id);
+              const why = this.closed ? "closed" : "already initialized";
+              console.warn("ignored init:", why, this.id);
               return;
             }
             this.initialized = true;
@@ -154,8 +157,8 @@ export class Connection {
       }
     });
 
-    // Runs once: on close, and on the init timeout (whose ws.close() then
-    // emits close again).
+    // Runs at most once: on close, and on the init timeout (whose ws.close()
+    // then emits close again).
     const clean = () => {
       if (this.closed) return;
       this.closed = true;

@@ -113,15 +113,15 @@ describe("Connection", () => {
     connect: () => ReturnType<typeof open>,
     fn: (opened: ReturnType<typeof open>) => Promise<void>,
   ) => {
-    const { info, debug, log } = console;
-    console.info = console.debug = console.log = () => {};
+    const { info, debug, log, warn } = console;
+    console.info = console.debug = console.log = console.warn = () => {};
     let opened: ReturnType<typeof open> | undefined;
     try {
       opened = connect();
       await fn(opened);
     } finally {
       opened?.ws.close();
-      Object.assign(console, { info, debug, log });
+      Object.assign(console, { info, debug, log, warn });
     }
   };
 
