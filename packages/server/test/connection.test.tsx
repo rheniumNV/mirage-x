@@ -233,4 +233,49 @@ describe("Connection", () => {
         assert.ok(lookups() <= 2, `still waiting (${lookups()} lookups)`);
       },
     ));
+
+  it("ignores a second init", () =>
+    withConnection(
+      () => open(App),
+      async ({ ws, connection }) => {
+        const first = connection.logicManager;
+        const sent = ws.sent.length;
+        const init = { version: "1", ownerId: "U-other", lang: "en" };
+        ws.emit(
+          "message",
+          Buffer.from(JSON.stringify({ type: "init", data: init })),
+        );
+        assert.equal(connection.logicManager, first);
+        assert.equal(ws.sent.length, sent);
+      },
+    ));
+
+  it("cleans up once when the init times out", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    let closes = 0;
+    const ws = new FakeWs();
+    const { info, debug, log, warn } = console;
+    console.info = console.debug = console.log = console.warn = () => {};
+    try {
+      new Connection({
+        ws: ws as unknown as WebSocket,
+        logger: new Logger({ contextName: "test", logLevel: "error" }),
+        onClose: () => {
+          closes++;
+        },
+        ownerIp: "",
+        version: "1",
+        serverId: "server",
+        authUrl: "http://127.0.0.1:9/",
+        app: App,
+        platformApiUrl: "http://127.0.0.1:9/",
+      });
+      // No init: the timeout cleans up and closes the socket, which emits
+      // close (and cleans up) again.
+      t.mock.timers.tick(5000);
+    } finally {
+      Object.assign(console, { info, debug, log, warn });
+    }
+    assert.equal(closes, 1);
+  });
 });
