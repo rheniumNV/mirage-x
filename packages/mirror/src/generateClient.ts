@@ -3,6 +3,8 @@ import { Document } from "@frdt/frdt";
 import { assetPath } from "./assets.js";
 import { readFeedback } from "./feedback/feedbackFile.js";
 import {
+  WARNING_PARTS_SHOWN,
+  formatWarning,
   partVersions,
   typeVersionWarnings,
   type Part,
@@ -131,11 +133,14 @@ export const generateClient = ({
     [{ label: "frame", doc: output }, ...imported],
     versionSource,
   );
-  for (const warning of [
-    ...warnings,
-    ...typeVersionWarnings(output, imported),
-  ]) {
-    console.warn(warning);
+  // A warning names a few parts; MIRAGE_X_FULL_WARNINGS=1 names all of them.
+  const full = /^(1|true)$/i.test(process.env.MIRAGE_X_FULL_WARNINGS ?? "");
+  const all = [...warnings, ...typeVersionWarnings(output, imported)];
+  for (const warning of all) {
+    console.warn(formatWarning(warning, full));
+  }
+  if (!full && all.some((w) => w.parts.length > WARNING_PARTS_SHOWN + 1)) {
+    console.warn("Set MIRAGE_X_FULL_WARNINGS=1 to list every part.");
   }
   output.setVersionNumber(versionNumber);
   output.setFeatureFlags(featureFlags);
