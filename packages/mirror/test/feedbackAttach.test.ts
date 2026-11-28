@@ -9,6 +9,7 @@ import { UnitProp, generateUnitConfig } from "@mirage-x/core";
 
 import {
   attachCore,
+  attachFrame,
   attachInstallFrame,
   attachSimpleFrame,
 } from "../src/feedback/attachCoreAndFrames.js";
@@ -172,6 +173,30 @@ describe("feedback attach", () => {
     }));
     assert.deepEqual(appCode, [{ name: "Env.AppCode", value: "OtherApp" }]);
     assert.ok(warnings.some((w) => String(w).includes("2 ENV slots")));
+  });
+
+  it("attachFrame takes a frame with its own FrameCode", () => {
+    const doc = savedClient();
+    setVariableValues(doc, "Static.FrameCode", str("Festa"));
+    const input = staged(doc);
+
+    const other = tempDir();
+    assert.equal(
+      attachFrame({ inputPath: input, outputPath: other, expectedFrameCode: "Simple" }),
+      false,
+    );
+    assert.deepEqual(fs.readdirSync(other), []);
+
+    const festa = tempDir();
+    assert.equal(
+      attachFrame({ inputPath: input, outputPath: festa, expectedFrameCode: "Festa" }),
+      true,
+    );
+    const frame = readFeedback(path.join(festa, "ResFeedback.brson"));
+    const root = frame.root();
+    assert.equal(childNamed(requireChild(root, "DV"), "ENV"), undefined);
+    const appRoot = frame.slotById(requireReference(root, "Static.AppRoot"));
+    assert.equal(childNamed(appRoot, "Main"), undefined);
   });
 
   it("attachInstallFrame removes the core and ENV; other frames are skipped", () => {

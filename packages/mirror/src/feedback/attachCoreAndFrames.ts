@@ -69,17 +69,21 @@ export const attachCore = (option: AttachFeedbackPaths): void => {
   });
 };
 
+export type AttachFrameOptions = AttachFeedbackPaths & {
+  /** The frame's `Static.FrameCode`; another frame is skipped. */
+  expectedFrameCode: string;
+  /** Names the frame in the log (default: `frame <expectedFrameCode>`). */
+  label?: string;
+};
+
 /**
  * A frame: the whole feedback without the core (`AppRoot/Main`) and the
- * environment (`DV/ENV`). Skipped with a warning when the feedback is a
- * different frame (`Static.FrameCode`).
+ * environment (`DV/ENV`), written as `ResFeedback.brson` in `outputPath` for
+ * `generateSimpleFrameFromFeedback` / `generateInstallFrameFromFeedback`.
+ * Skipped with a warning when the feedback is a different frame
+ * (`Static.FrameCode`); fails without one. Returns whether it was written.
  */
-const attachFrame = (
-  option: AttachFeedbackPaths & {
-    expectedFrameCode: string;
-    label: string;
-  },
-): void => {
+export const attachFrame = (option: AttachFrameOptions): boolean => {
   const doc = readStagedFeedback(option.inputPath);
   const root = doc.root();
 
@@ -95,7 +99,7 @@ const attachFrame = (
     console.warn(
       `FrameCode is not ${option.expectedFrameCode}. FrameCode: ${frameCode}`,
     );
-    return;
+    return false;
   }
 
   doc.removeSlot(requireChild(appRootOf(doc), "Main"));
@@ -105,8 +109,9 @@ const attachFrame = (
     outputDir: option.outputPath,
     part: extractPart(doc, root),
     meta: readStagedMeta(option.inputPath),
-    label: option.label,
+    label: option.label ?? `frame ${option.expectedFrameCode}`,
   });
+  return true;
 };
 
 export const attachSimpleFrame = (option: AttachFeedbackPaths): void => {

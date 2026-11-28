@@ -19,6 +19,7 @@ export {
   fetchFeedback,
   attachUnits,
   attachCore,
+  attachFrame,
   attachSimpleFrame,
   attachInstallFrame,
   readFeedback,
@@ -29,5 +30,6 @@ export {
 export type {
   AttachUnitsOptions,
   AttachFeedbackPaths,
+  AttachFrameOptions,
   FeedbackFile,
 } from "./feedback/index.js";
