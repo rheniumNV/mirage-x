@@ -19,7 +19,7 @@
   },
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13"
   },
   "files": [
     "dist",
@@ -47,7 +47,7 @@
     "feedback:attach:frame:install": "tsx scripts/feedback/attachInstallFrame.ts"
   },
   "dependencies": {
-    "@frdt/frdt": "^0.2.4",
+    "@frdt/frdt": "^0.5.0",
     "@mirage-x/core": "workspace:^",
     "axios": "^1.21.1"
   },
