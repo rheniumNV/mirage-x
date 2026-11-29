@@ -47,7 +47,7 @@ pnpm add @mirage-x/core @mirage-x/server @mirage-x/mirror react@19
 npm install @mirage-x/core @mirage-x/server @mirage-x/mirror react@19
 ```
 
-Requires Node.js 22 or later. ESM only (`"type": "module"`). `react` 19 (19.3 or later) is a peer dependency of `@mirage-x/server`: your components and the runtime must share one React. The three packages are released together; keep them at the same version.
+Requires Node.js 22 or later (22.13 or later for `@mirage-x/mirror`). ESM only (`"type": "module"`). `react` 19 (19.3 or later) is a peer dependency of `@mirage-x/server`: your components and the runtime must share one React. The three packages are released together; keep them at the same version.
 
 ## Quick start
 
@@ -139,7 +139,7 @@ await build(
 );
 ```
 
-To use your own frame (a frame feedback saved from Resonite, built like the bundled ones: a `Static.AppRoot` reference to the placeholder and a `DV` slot on the root, plus `Static.PanelRoot` for an install frame), pass `generateSimpleFrameFromFeedback(new URL("./frame/ResFeedback.brson", import.meta.url))` (or `generateInstallFrameFromFeedback`) instead. `attachSimpleFrame` / `attachInstallFrame` make that file from a fetched feedback when its `Static.FrameCode` is `Simple` / `InstalledAvatar` (with another code they warn and write nothing; without one they fail). For full control, `placeCore(frame, { core, env }, (placeholder) => parent)` puts the core into a frame document under the slot you return; `parentOf(frame, placeholder)` finds the placeholder's parent.
+To use your own frame (a frame feedback saved from Resonite, built like the bundled ones: a `Static.AppRoot` reference to the placeholder and a `DV` slot on the root, plus `Static.PanelRoot` for an install frame), pass `generateSimpleFrameFromFeedback(new URL("./frame/ResFeedback.brson", import.meta.url))` (or `generateInstallFrameFromFeedback`) instead. `attachSimpleFrame` / `attachInstallFrame` make that file from a fetched feedback when its `Static.FrameCode` is `Simple` / `InstalledAvatar` (with another code they warn and write nothing; without one they fail). For a frame with its own `Static.FrameCode`, `attachFrame({ inputPath, outputPath, expectedFrameCode })` does the same, and returns `false` when it skipped the feedback as a different frame. For full control, `placeCore(frame, { core, env }, (placeholder) => parent)` puts the core into a frame document under the slot you return; `parentOf(frame, placeholder)` finds the placeholder's parent.
 
 This writes `output/output.brson` and `output/version.json`. When the output has not changed, nothing is written. Rebuild after changing Units or their feedback.
 
@@ -210,14 +210,14 @@ A new Unit's template is empty. You give it its look in Resonite and pull it bac
    Gitignore the staging files `ResFeedbackOriginal.brson` and `ResFeedbackMetaOriginal.json`; commit each Unit's `ResFeedback.brson` (and `ResFeedbackMeta.json`).
 4. Rebuild `output.brson`.
 
-On attach, the developer's local connection settings (`Static.Web.Host`, `http://` / `ws://` URLs) are cleared, and a Unit whose content did not change is not rewritten.
+On attach, the developer's local connection settings (a local host such as `localhost` or a private IP in `Static.Web.Host` and similar variables, `http://` / `ws://` URLs) are cleared; other hosts, such as those of another app embedded in a frame, are kept. A Unit whose content did not change is not rewritten.
 
 ## Resonite versions
 
 `output.brson` combines `.brson` files saved by Resonite at different times: the core and frame bundled in `@mirage-x/mirror`, and each Unit's feedback.
 
 - The output's `VersionNumber` is the oldest of the core's, the frame's and the Units', and its `FeatureFlags` are the ones all of them have, so Resonite converts data saved by older versions when it loads the output. That conversion runs on the whole output, so save your Units' feedback with a Resonite version close to the bundled core's when you can.
-- `build` warns when their versions are more than 90 days apart, when a feature flag is left out or differs, and when the core's or a Unit's `TypeVersions` entry differs from the output's.
+- `build` warns when their versions are more than 90 days apart, when a feature flag is left out or differs, and when the core's or a Unit's `TypeVersions` entry differs from the output's. Each warning names a few parts and how many more there are; set `MIRAGE_X_FULL_WARNINGS=1` to list every part.
 - A Unit without feedback takes the core's version and does not lower the output's.
 - To write the frame's `VersionNumber` and `FeatureFlags` as they are instead, set `versionSource: "frame"` in the `build` config (the default is `"oldest"`). Data saved by older Resonite versions in the core or the Units is then not converted; `build` warns about the flags that differ from the frame's, and still warns when the versions are more than 90 days apart and when `TypeVersions` differ.
 

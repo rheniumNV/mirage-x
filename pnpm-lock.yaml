@@ -231,8 +231,8 @@ importers:
   packages/mirror:
     dependencies:
       '@frdt/frdt':
-        specifier: ^0.2.4
-        version: 0.2.4
+        specifier: ^0.5.0
+        version: 0.5.0
       '@mirage-x/core':
         specifier: workspace:*
         version: link:../core
@@ -460,34 +460,34 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@frdt/binding-darwin-arm64@0.2.4':
-    resolution: {integrity: sha512-tJJ/dJHKVYnCsQVDnzsDTKkt13KhkMFbYdh2QkuZtGZkzkwQJLegpU504ovnqJp3noafzj8cREbr/S35zGIqMw==}
+  '@frdt/binding-darwin-arm64@0.5.0':
+    resolution: {integrity: sha512-DvWfcDtC1BLJ6W5jIullxetWtFd6WcsVaw1rhaxcOE8bc443qFwlSba0GLjPwDoRzcyUjUzOsv5KMBxbojZ1/g==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}
     cpu: [arm64]
     os: [darwin]
 
-  '@frdt/binding-linux-x64-gnu@0.2.4':
-    resolution: {integrity: sha512-qYb/utIVgn6HtobSa94idAFGZ5DkNV8eVj3+vrE/nnXH9xAUYMn++86kzdFZr5jfOIsmEH+IFR5+bYvhmpjoTg==}
+  '@frdt/binding-linux-x64-gnu@0.5.0':
+    resolution: {integrity: sha512-aOkCFmbgVh4JZWX65aBv0aDv8XLc14lJhmGcmN1DLqgRdMvopJrbeclzaniufjvRAKB1bfPveQPgrsTsjHE/Sw==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@frdt/binding-linux-x64-musl@0.2.4':
-    resolution: {integrity: sha512-6baHzx+YJB1wp7asDiuVHl/d3rTH0iuSkYuMha90Jw9NfXAsHitCVpIbQsx6w/+GDaWNTTGgRbB/MlnO/lfZTw==}
+  '@frdt/binding-linux-x64-musl@0.5.0':
+    resolution: {integrity: sha512-QOjhLY+pyBXba5MNXhPGYy/793x0qJ5Rqmh4bsO3kBqF2B3Zh8fMUjlsyehs2yG7WKm+iG6bq5MffBU/J3mWUw==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@frdt/binding-win32-x64-msvc@0.2.4':
-    resolution: {integrity: sha512-tWnamMGbNp241/tACVjS9gYDVSczVYaskbJ7i7hhXzZ7tU4/K2pOsmPRYfxJbmK9f6cqX8FByHA4cqeinYYBDQ==}
+  '@frdt/binding-win32-x64-msvc@0.5.0':
+    resolution: {integrity: sha512-EBbTg6haw8A6cZJ3WYE6TcqR8NsWJCvFf3eq9fztvln028+mG3EqK4AGuxH0/hXwqgIM4xK3eU/99Z61TveETA==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}
     cpu: [x64]
     os: [win32]
 
-  '@frdt/frdt@0.2.4':
-    resolution: {integrity: sha512-11f4aBmfLKFlP8PaxLTeY+8BN0pOxcuPycdQsqMMrzCoQgV1A04srbllWPBpf/JfwrumsxhT1vZx7zc1PUBK4w==}
+  '@frdt/frdt@0.5.0':
+    resolution: {integrity: sha512-Gx84bqonpfj2+ZmedbgfjGqzYeO+ltKDDtRkMPdaMwJ9YD/y3FHCQiSe0bpq7Jt1fm8eWetw9XrNNhqNzU2K4w==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}
 
   '@napi-rs/wasm-runtime@1.2.4':
@@ -1032,28 +1032,28 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@frdt/binding-darwin-arm64@0.2.4':
+  '@frdt/binding-darwin-arm64@0.5.0':
     optional: true
 
-  '@frdt/binding-linux-x64-gnu@0.2.4':
+  '@frdt/binding-linux-x64-gnu@0.5.0':
     optional: true
 
-  '@frdt/binding-linux-x64-musl@0.2.4':
+  '@frdt/binding-linux-x64-musl@0.5.0':
     optional: true
 
-  '@frdt/binding-win32-x64-msvc@0.2.4':
+  '@frdt/binding-win32-x64-msvc@0.5.0':
     optional: true
 
-  '@frdt/frdt@0.2.4':
+  '@frdt/frdt@0.5.0':
     dependencies:
       '@emnapi/core': 2.0.0-alpha.5
       '@emnapi/runtime': 2.0.0-alpha.5
       '@napi-rs/wasm-runtime': 1.2.4(@emnapi/core@2.0.0-alpha.5)(@emnapi/runtime@2.0.0-alpha.5)
     optionalDependencies:
-      '@frdt/binding-darwin-arm64': 0.2.4
-      '@frdt/binding-linux-x64-gnu': 0.2.4
-      '@frdt/binding-linux-x64-musl': 0.2.4
-      '@frdt/binding-win32-x64-msvc': 0.2.4
+      '@frdt/binding-darwin-arm64': 0.5.0
+      '@frdt/binding-linux-x64-gnu': 0.5.0
+      '@frdt/binding-linux-x64-musl': 0.5.0
+      '@frdt/binding-win32-x64-msvc': 0.5.0
 
   '@napi-rs/wasm-runtime@1.2.4(@emnapi/core@2.0.0-alpha.5)(@emnapi/runtime@2.0.0-alpha.5)':
     dependencies:

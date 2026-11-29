@@ -47,7 +47,7 @@ pnpm add @mirage-x/core @mirage-x/server @mirage-x/mirror react@19
 npm install @mirage-x/core @mirage-x/server @mirage-x/mirror react@19
 ```
 
-Node.js 22 以上が必要です。ESM のみです（`"type": "module"`）。`react` 19（19.3 以降）は `@mirage-x/server` の peerDependency です。コンポーネントとランタイムが同じ React を使う必要があるためです。3 つのパッケージは一緒にリリースするので、バージョンを揃えてください。
+Node.js 22 以上が必要です（`@mirage-x/mirror` は 22.13 以上）。ESM のみです（`"type": "module"`）。`react` 19（19.3 以降）は `@mirage-x/server` の peerDependency です。コンポーネントとランタイムが同じ React を使う必要があるためです。3 つのパッケージは一緒にリリースするので、バージョンを揃えてください。
 
 ## クイックスタート
 
@@ -139,7 +139,7 @@ await build(
 );
 ```
 
-独自の frame（Resonite で保存した frame の feedback で、同梱のものと同じく、ルートにプレースホルダーを指す `Static.AppRoot` と `DV` スロットを持つもの。install frame はさらに `Static.PanelRoot` も持つもの）を使うときは、代わりに `generateSimpleFrameFromFeedback(new URL("./frame/ResFeedback.brson", import.meta.url))`（または `generateInstallFrameFromFeedback`）を渡します。そのファイルは、`Static.FrameCode` が `Simple` / `InstalledAvatar` なら、取得した feedback から `attachSimpleFrame` / `attachInstallFrame` で作れます（別のコードなら警告して何も書かず、`Static.FrameCode` がなければエラーになります）。細かく制御したいときは、`placeCore(frame, { core, env }, (placeholder) => 親)` で、返したスロットの下に core を置けます。プレースホルダーの親は `parentOf(frame, placeholder)` で探せます。
+独自の frame（Resonite で保存した frame の feedback で、同梱のものと同じく、ルートにプレースホルダーを指す `Static.AppRoot` と `DV` スロットを持つもの。install frame はさらに `Static.PanelRoot` も持つもの）を使うときは、代わりに `generateSimpleFrameFromFeedback(new URL("./frame/ResFeedback.brson", import.meta.url))`（または `generateInstallFrameFromFeedback`）を渡します。そのファイルは、`Static.FrameCode` が `Simple` / `InstalledAvatar` なら、取得した feedback から `attachSimpleFrame` / `attachInstallFrame` で作れます（別のコードなら警告して何も書かず、`Static.FrameCode` がなければエラーになります）。独自の `Static.FrameCode` を持つ frame では、`attachFrame({ inputPath, outputPath, expectedFrameCode })` で同じことができます（別の frame として飛ばしたときは `false` を返します）。細かく制御したいときは、`placeCore(frame, { core, env }, (placeholder) => 親)` で、返したスロットの下に core を置けます。プレースホルダーの親は `parentOf(frame, placeholder)` で探せます。
 
 `output/output.brson` と `output/version.json` が書き出されます。出力が変わっていなければ、何も書き込みません。Unit やその feedback を変えたら、ビルドし直してください。
 
@@ -210,14 +210,14 @@ server.listen(3100);
    作業用のファイル `ResFeedbackOriginal.brson` と `ResFeedbackMetaOriginal.json` は gitignore し、各 Unit の `ResFeedback.brson`（と `ResFeedbackMeta.json`）をコミットします。
 4. `output.brson` をビルドし直します。
 
-取り込み時には、開発環境の接続先（`Static.Web.Host`、`http://` / `ws://` の URL）を空にします。中身が変わっていない Unit は書き換えません。
+取り込み時には、開発環境の接続先（`Static.Web.Host` などに入った `localhost` やプライベート IP などのローカルのホスト、`http://` / `ws://` の URL）を空にします。それ以外のホスト（frame に埋め込まれた別アプリの接続先など）は残します。中身が変わっていない Unit は書き換えません。
 
 ## Resonite のバージョン
 
 `output.brson` は、Resonite が別々の時期に保存した `.brson` を組み合わせたものです。`@mirage-x/mirror` に同梱の core と frame、それに各 Unit の feedback です。
 
 - 出力の `VersionNumber` は core・frame・各 Unit のうち一番古いものに合わせ、`FeatureFlags` はそのすべてが持つものだけにします。これで、Resonite は読み込み時に古いバージョンで保存されたデータを変換します。変換は出力全体にかかるので、Unit の feedback は、できるだけ同梱の core に近いバージョンの Resonite で保存してください。
-- `build` は、それらのバージョンが 90 日より離れているとき、フィーチャーフラグを外したときや値が違うとき、core や Unit の `TypeVersions` が出力と違うときに警告します。
+- `build` は、それらのバージョンが 90 日より離れているとき、フィーチャーフラグを外したときや値が違うとき、core や Unit の `TypeVersions` が出力と違うときに警告します。警告には数件のパーツと残りの件数だけを出します。すべてのパーツを出すには `MIRAGE_X_FULL_WARNINGS=1` を設定します。
 - feedback のない Unit は core のバージョンを使い、出力のバージョンを下げません。
 - 代わりに frame の `VersionNumber` と `FeatureFlags` をそのまま使うには、`build` の設定で `versionSource: "frame"` を指定します（既定は `"oldest"`）。この場合、core や Unit にある古いバージョンの Resonite で保存されたデータは変換されません。`build` は、frame と違うフラグについて警告します。バージョンが 90 日より離れているときと、`TypeVersions` が違うときの警告も出ます。
 
