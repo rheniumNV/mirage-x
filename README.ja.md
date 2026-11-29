@@ -47,7 +47,7 @@ pnpm add @mirage-x/core @mirage-x/server @mirage-x/mirror react@19
 npm install @mirage-x/core @mirage-x/server @mirage-x/mirror react@19
 ```
 
-Node.js 22 以上が必要です。ESM のみです（`"type": "module"`）。`react` 19（19.3 以降）は `@mirage-x/server` の peerDependency です。コンポーネントとランタイムが同じ React を使う必要があるためです。3 つのパッケージは一緒にリリースするので、バージョンを揃えてください。
+Node.js 22 以上が必要です（`@mirage-x/mirror` は 22.13 以上）。ESM のみです（`"type": "module"`）。`react` 19（19.3 以降）は `@mirage-x/server` の peerDependency です。コンポーネントとランタイムが同じ React を使う必要があるためです。3 つのパッケージは一緒にリリースするので、バージョンを揃えてください。
 
 ## クイックスタート
 
