@@ -8,6 +8,9 @@
   - Fixed: a second `init` message on a connection mounted another app and left the first one (and its send interval) running; only the first `init` is handled now, and one after the connection is closed is ignored.
   - Fixed: a connection whose `init` timed out was cleaned up twice and called `onClose` twice.
 - `@mirage-x/mirror`:
+  - Update `@frdt/frdt` to 0.5. A slot whose name Resonite saved as null no longer makes `build()` or attaching fail with "slot has no Name" where MirageX looks slots up by name; its name reads as an empty string.
+  - The first `build()` after upgrading rewrites `output.brson` and gives it a new version (`Env.Version.Current`) even if no Unit changed: since frdt 0.4, `renumberIds` writes different bytes for the same structure. Later builds behave as before.
+  - `engines` is now `node >=22.13`, which `@frdt/frdt` has required since 0.2 (it said `>=22` before). `@mirage-x/core` and `@mirage-x/server` still need Node.js 22 or later.
   - `attachFrame({ inputPath, outputPath, expectedFrameCode })` (type `AttachFrameOptions`) makes a frame's `ResFeedback.brson` from a fetched feedback, like `attachSimpleFrame` / `attachInstallFrame`, for a frame with its own `Static.FrameCode`. It returns `false` when the feedback is a different frame.
   - `build()` version warnings (Resonite versions more than 90 days apart, FeatureFlags, TypeVersions) name at most three parts and how many more there are; the version warning gives the oldest-to-newest range, and "FeatureFlag differs" names only the parts with another value. Set `MIRAGE_X_FULL_WARNINGS=1` to list every part.
   - `build()` checks on every build that the output has MirageX's ENV at the frame's `DV/ENV` and the core's `Main/DV/ENV`, and fails at once for a frame with another layout.
