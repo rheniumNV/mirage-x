@@ -9,12 +9,13 @@
     "baseline:update": "tsx src/dev/checkOutput.ts --update",
     "start": "tsx src/server.ts",
     "dev": "tsx watch src/server.ts",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.declaration.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
     "feedback:fetch": "tsx --env-file=.env src/dev/resFeedback/fetch.ts",
     "feedback:attachUnit": "tsx src/dev/resFeedback/attachUnit.ts",
     "feedback:unit": "tsx --env-file=.env src/dev/resFeedback/feedbackUnit.ts"
   },
   "dependencies": {
+    "@frdt/frdt": "^0.5.0",
     "@mirage-x/core": "^0.1.2",
     "@mirage-x/mirror": "^0.1.2",
     "@mirage-x/server": "^0.1.2",

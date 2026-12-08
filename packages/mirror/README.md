@@ -9,7 +9,7 @@ The build-time part of [MirageX](https://github.com/rheniumNV/mirage-x#readme), 
 - Feedback: `fetchFeedback` and `attachUnits` pull the Units you shaped in Resonite back into your project
 - The bundled core and frames (`generateSimpleFrame`, `generateInstallFrame`), and your own frames from their feedback (`generateSimpleFrameFromFeedback`, `generateInstallFrameFromFeedback`, `placeCore`)
 
-Documents are read and written with [`@frdt/frdt`](https://www.npmjs.com/package/@frdt/frdt). It does not depend on `@mirage-x/server`, so a build environment does not need the server's dependencies. If you install with pnpm and export a `Document` returned by mirror with `declaration: true`, add `@frdt/frdt` to your own dependencies.
+Documents are read and written with [`@frdt/frdt`](https://www.npmjs.com/package/@frdt/frdt). It does not depend on `@mirage-x/server`, so a build environment does not need the server's dependencies. If you install with pnpm and export a `Document` returned by mirror with `declaration: true`, add `@frdt/frdt` to your own `dependencies` (a devDependency is not enough).
 
 MirageX is published as three packages, used together: [`@mirage-x/core`](https://www.npmjs.com/package/@mirage-x/core) (shared Unit definitions), [`@mirage-x/server`](https://www.npmjs.com/package/@mirage-x/server) (run time) and [`@mirage-x/mirror`](https://www.npmjs.com/package/@mirage-x/mirror) (build time). **See the [MirageX README](https://github.com/rheniumNV/mirage-x#readme) for how to use them**, and [`examples/basic`](https://github.com/rheniumNV/mirage-x/tree/master/examples/basic) for a complete app.
 

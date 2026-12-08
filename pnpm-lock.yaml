@@ -180,6 +180,9 @@ importers:
 
   examples/basic:
     dependencies:
+      '@frdt/frdt':
+        specifier: ^0.5.0
+        version: 0.5.0
       '@mirage-x/core':
         specifier: workspace:*
         version: link:../../packages/core
