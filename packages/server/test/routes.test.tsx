@@ -108,7 +108,8 @@ describe("MirageXServer routes", () => {
       )
       .join("\n");
     assert.match(text, /use defaultAuthenticationToken/);
-    assert.match(text, /\binit\b/);
+    // The connection's app was created (it logs this line).
+    assert.match(text, /^init \S+ ja$/m);
     assert.ok(!text.includes(SECRET));
   });
 });
