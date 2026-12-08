@@ -9,6 +9,7 @@ It holds what the run time and the build time both use:
 - Unit definitions: `generateUnitConfig`, `UnitProp`, `UnitRef` and their types (`DetailBase`, `UnitConfig`, `getMainProps` …)
 - `MirrorRef` (`createMirrorRef`, `isMirrorRef`) and `FunctionEnv`
 - The types of the sync protocol between the server and the mirror
+- `@mirage-x/core/props`: the types of what `UnitProp.*` returns, which TypeScript writes into your `.d.ts` files with `declaration: true`
 
 It has no runtime dependencies. Slot references are described in [docs/reference-prop.md](https://github.com/rheniumNV/mirage-x/blob/master/packages/core/docs/reference-prop.md).
 
