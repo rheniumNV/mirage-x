@@ -42,10 +42,14 @@ An app uses all three: each Unit's `detail.ts` imports `@mirage-x/core`, its `ma
 ## Install
 
 ```bash
-pnpm add @mirage-x/core @mirage-x/server @mirage-x/mirror react@19
+pnpm add @mirage-x/core @mirage-x/server @mirage-x/mirror react@19 express ws
+pnpm add -D typescript tsx @types/react @types/express @types/ws @types/node
 # or
-npm install @mirage-x/core @mirage-x/server @mirage-x/mirror react@19
+npm install @mirage-x/core @mirage-x/server @mirage-x/mirror react@19 express ws
+npm install -D typescript tsx @types/react @types/express @types/ws @types/node
 ```
+
+The server setup below uses `express` and `ws` from your project; express 4 and 5 both work (use `@types/express` of the same major version). With pnpm, the `@types/*` packages are needed even for type checking alone: TypeScript does not see the ones `@mirage-x/server` depends on.
 
 Requires Node.js 22 or later (22.13 or later for `@mirage-x/mirror`). The packages are ESM; a CommonJS project can `require()` them on Node.js 22.12 or later (Node's `require(esm)`). `react` 19 (19.3 or later) is a peer dependency of `@mirage-x/server`: your components and the runtime must share one React. The three packages are released together; keep them at the same version.
 

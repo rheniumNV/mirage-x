@@ -42,10 +42,14 @@ Resonite の UI（やオブジェクトのツリー）を、Node.js のサーバ
 ## インストール
 
 ```bash
-pnpm add @mirage-x/core @mirage-x/server @mirage-x/mirror react@19
+pnpm add @mirage-x/core @mirage-x/server @mirage-x/mirror react@19 express ws
+pnpm add -D typescript tsx @types/react @types/express @types/ws @types/node
 # または
-npm install @mirage-x/core @mirage-x/server @mirage-x/mirror react@19
+npm install @mirage-x/core @mirage-x/server @mirage-x/mirror react@19 express ws
+npm install -D typescript tsx @types/react @types/express @types/ws @types/node
 ```
+
+下のサーバーの設定では、プロジェクトの `express` と `ws` を使います。express は 4 と 5 のどちらでも動きます（`@types/express` は express と同じメジャーバージョンにしてください）。pnpm では、型チェックだけでも `@types/*` が必要です。`@mirage-x/server` が依存しているものは TypeScript から見えないためです。
 
 Node.js 22 以上が必要です（`@mirage-x/mirror` は 22.13 以上）。パッケージは ESM です。CommonJS のプロジェクトからは、Node.js 22.12 以上なら `require()` で読み込めます（Node の `require(esm)`）。`react` 19（19.3 以降）は `@mirage-x/server` の peerDependency です。コンポーネントとランタイムが同じ React を使う必要があるためです。3 つのパッケージは一緒にリリースするので、バージョンを揃えてください。
 
