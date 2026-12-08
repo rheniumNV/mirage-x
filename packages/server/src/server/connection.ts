@@ -30,17 +30,12 @@ export class Connection {
   serverId: string;
   authUrl: string;
 
-  event_count = 0;
   events: UnitChangeClientEvent[] = [];
   /** An init message has been received (only the first is handled). */
   private initialized = false;
   /** Cleaned up after the socket closed or the init timed out. */
   private closed = false;
   eventSendInterval: ReturnType<typeof setInterval> | undefined;
-
-  addEventCount = () => {
-    this.event_count += 1;
-  };
 
   constructor(init: {
     ws: WebSocket;
@@ -70,7 +65,6 @@ export class Connection {
       try {
         const data = JSON.parse(message.toString()) as N2mEvent;
         console.debug("received", data);
-        const addEventCount = this.addEventCount.bind(this);
 
         switch (data.type) {
           case "init": {
@@ -144,7 +138,6 @@ export class Connection {
                 } else {
                   this.ws.send(json2emap({ type: "sync", data: event }));
                 }
-                addEventCount();
               },
             });
             break;

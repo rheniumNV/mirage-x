@@ -86,7 +86,8 @@ export class LogicManager {
     this.ownerId = init.ownerId;
     this.lang = init.lang;
     this.authUrl = init.authUrl;
-    console.info("init", init);
+    // Not the whole init: it holds defaultAuthenticationToken.
+    console.info("init", init.connectionId, init.lang);
 
     this.authentication = init.defaultAuthenticationToken
       ? {
@@ -250,7 +251,11 @@ export class LogicManager {
       this.syncProps();
       console.info("auth success", verified.payload.resoniteUserId);
     } catch (e) {
-      console.error("auth failed", e);
+      // Not the error itself: a claim error from jose carries the payload.
+      console.error(
+        "auth failed",
+        e instanceof Error ? `${e.name}: ${e.message}` : "unknown error",
+      );
     }
   }
 }
