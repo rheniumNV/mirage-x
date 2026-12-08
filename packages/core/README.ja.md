@@ -9,6 +9,7 @@
 - Unit の定義: `generateUnitConfig`、`UnitProp`、`UnitRef` とその型（`DetailBase`、`UnitConfig`、`getMainProps` など）
 - `MirrorRef`（`createMirrorRef`、`isMirrorRef`）と `FunctionEnv`
 - サーバーとミラーの間の同期のプロトコルの型
+- `@mirage-x/core/props`：`UnitProp.*` が返す値の型（`declaration: true` のとき、TypeScript が `.d.ts` でこれを参照します）
 
 実行時の依存はありません。Slot の参照は [docs/reference-prop.md](https://github.com/rheniumNV/mirage-x/blob/master/packages/core/docs/reference-prop.md) で説明しています。
 

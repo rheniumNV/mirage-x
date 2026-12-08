@@ -49,6 +49,8 @@ npm install @mirage-x/core @mirage-x/server @mirage-x/mirror react@19
 
 Requires Node.js 22 or later (22.13 or later for `@mirage-x/mirror`). ESM only (`"type": "module"`). `react` 19 (19.3 or later) is a peer dependency of `@mirage-x/server`: your components and the runtime must share one React. The three packages are released together; keep them at the same version.
 
+With `declaration: true`, TypeScript writes the types of your Unit props as `import("@mirage-x/core/props")` in your `.d.ts` files. If you install with pnpm, TypeScript can name only the packages your project depends on itself. Add `@types/react` (a devDependency is enough) for the components you export, and, if you export what `@mirage-x/mirror` returns (frdt's `Document`), add `@frdt/frdt` to your `dependencies` (or `peerDependencies` for a library). A devDependency is not enough for `@frdt/frdt`.
+
 ## Quick start
 
 ### 1. Define a Unit
