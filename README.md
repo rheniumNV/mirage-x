@@ -57,6 +57,25 @@ With `declaration: true`, TypeScript writes the types of your Unit props as `imp
 
 ## Quick start
 
+The files below are ESM (top-level `await`, `import.meta.url`), so set `"type": "module"` in your `package.json`. They also need a `tsconfig.json` with `"jsx": "react-jsx"`; without it, tsx compiles JSX to `React.createElement` and rendering fails with `React is not defined`. A minimal one (see [examples/basic/tsconfig.json](examples/basic/tsconfig.json) for a stricter one):
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "strict": true,
+    "skipLibCheck": true,
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src"]
+}
+```
+
 ### 1. Define a Unit
 
 One directory per Unit, at `src/unit/<Package>/<Unit>/`. The Unit's `code` is `"<Package>/<Unit>"` and must match the directory (feedback is attached by it).
@@ -147,7 +166,15 @@ await build(
 
 To use your own frame (a frame feedback saved from Resonite, built like the bundled ones: a `Static.AppRoot` reference to the placeholder and a `DV` slot on the root, plus `Static.PanelRoot` for an install frame), pass `generateSimpleFrameFromFeedback(new URL("./frame/ResFeedback.brson", import.meta.url))` (or `generateInstallFrameFromFeedback`) instead. `attachSimpleFrame` / `attachInstallFrame` make that file from a fetched feedback when its `Static.FrameCode` is `Simple` / `InstalledAvatar` (with another code they warn and write nothing; without one they fail). For a frame with its own `Static.FrameCode`, `attachFrame({ inputPath, outputPath, expectedFrameCode })` does the same, and returns `false` when it skipped the feedback as a different frame. For full control, `placeCore(frame, { core, env }, (placeholder) => parent)` puts the core into a frame document under the slot you return; `parentOf(frame, placeholder)` finds the placeholder's parent.
 
+Run it from the source with tsx, not from `tsc` output:
+
+```bash
+npx tsx src/build-mirror.ts
+```
+
 This writes `output/output.brson` and `output/version.json`. When the output has not changed, nothing is written. Rebuild after changing Units or their feedback.
+
+Each Unit's `mirror.ts` reads the `ResFeedback.brson` next to it (`import.meta.url`), and `tsc` does not copy `.brson` files, so a build run from compiled output leaves the Units' templates empty without an error.
 
 ### 4. Start the server
 
@@ -186,7 +213,13 @@ mirageX.route(app, wss);
 server.listen(3100);
 ```
 
-The server also serves the built object at `/output.brson`. See [examples/basic/src/server.ts](examples/basic/src/server.ts) for error handling and reloading `version.json` during development.
+Start it:
+
+```bash
+npx tsx src/server.ts
+```
+
+You can also compile it with `tsc` and run it with `node`. The server also serves the built object at `/output.brson`. See [examples/basic/src/server.ts](examples/basic/src/server.ts) for error handling and reloading `version.json` during development.
 
 ### 5. Open it in Resonite
 
@@ -212,6 +245,15 @@ A new Unit's template is empty. You give it its look in Resonite and pull it bac
    await fetchFeedback({ link: process.env.FEEDBACK_LINK!, outputPath: feedbackDir });
    attachUnits({ feedbackDir, unitsRoot, matchPattern: process.argv[2] ?? ".+" }); // e.g. "PrimitiveUix/.+"
    ```
+
+   Put the folder's link in `.env` (gitignore it) and run the script:
+
+   ```bash
+   # .env: FEEDBACK_LINK=resrec:///...
+   npx tsx --env-file=.env src/dev/resFeedback/feedbackUnit.ts
+   ```
+
+   An argument limits which Units are attached, e.g. `"PrimitiveUix/.+"`; by default all are.
 
    Gitignore the staging files `ResFeedbackOriginal.brson` and `ResFeedbackMetaOriginal.json`; commit each Unit's `ResFeedback.brson` (and `ResFeedbackMeta.json`).
 4. Rebuild `output.brson`.

@@ -57,6 +57,25 @@ Node.js 22 以上が必要です（`@mirage-x/mirror` は 22.13 以上）。パ�
 
 ## クイックスタート
 
+以下のファイルは ESM です（トップレベルの `await` や `import.meta.url` を使います）。`package.json` に `"type": "module"` を設定してください。また、`"jsx": "react-jsx"` を指定した `tsconfig.json` が必要です。これがないと tsx は JSX を `React.createElement` に変換し、描画時に `React is not defined` で失敗します。最小限の例です（より厳しい設定は [examples/basic/tsconfig.json](examples/basic/tsconfig.json) を見てください）。
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "strict": true,
+    "skipLibCheck": true,
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src"]
+}
+```
+
 ### 1. Unit を定義する
 
 Unit ごとに `src/unit/<パッケージ>/<Unit>/` のディレクトリを作ります。Unit の `code` は `"<パッケージ>/<Unit>"` で、ディレクトリと一致させてください（feedback はこれで取り込み先を決めます）。
@@ -147,7 +166,15 @@ await build(
 
 独自の frame（Resonite で保存した frame の feedback で、同梱のものと同じく、ルートにプレースホルダーを指す `Static.AppRoot` と `DV` スロットを持つもの。install frame はさらに `Static.PanelRoot` も持つもの）を使うときは、代わりに `generateSimpleFrameFromFeedback(new URL("./frame/ResFeedback.brson", import.meta.url))`（または `generateInstallFrameFromFeedback`）を渡します。そのファイルは、`Static.FrameCode` が `Simple` / `InstalledAvatar` なら、取得した feedback から `attachSimpleFrame` / `attachInstallFrame` で作れます（別のコードなら警告して何も書かず、`Static.FrameCode` がなければエラーになります）。独自の `Static.FrameCode` を持つ frame では、`attachFrame({ inputPath, outputPath, expectedFrameCode })` で同じことができます（別の frame として飛ばしたときは `false` を返します）。細かく制御したいときは、`placeCore(frame, { core, env }, (placeholder) => 親)` で、返したスロットの下に core を置けます。プレースホルダーの親は `parentOf(frame, placeholder)` で探せます。
 
+`tsc` の出力からではなく、tsx でソースから実行します。
+
+```bash
+npx tsx src/build-mirror.ts
+```
+
 `output/output.brson` と `output/version.json` が書き出されます。出力が変わっていなければ、何も書き込みません。Unit やその feedback を変えたら、ビルドし直してください。
+
+各 Unit の `mirror.ts` は隣にある `ResFeedback.brson` を読み（`import.meta.url`）、`tsc` は `.brson` をコピーしないので、コンパイルしたものから実行すると、エラーにならないまま Unit のテンプレートが空になります。
 
 ### 4. サーバーを起動する
 
@@ -186,7 +213,13 @@ mirageX.route(app, wss);
 server.listen(3100);
 ```
 
-サーバーは、ビルドしたオブジェクトを `/output.brson` でも配信します。エラー処理や、開発中の `version.json` の再読み込みは [examples/basic/src/server.ts](examples/basic/src/server.ts) を見てください。
+次のコマンドで起動します。
+
+```bash
+npx tsx src/server.ts
+```
+
+`tsc` でコンパイルして `node` で実行してもかまいません。サーバーは、ビルドしたオブジェクトを `/output.brson` でも配信します。エラー処理や、開発中の `version.json` の再読み込みは [examples/basic/src/server.ts](examples/basic/src/server.ts) を見てください。
 
 ### 5. Resonite で開く
 
@@ -212,6 +245,15 @@ server.listen(3100);
    await fetchFeedback({ link: process.env.FEEDBACK_LINK!, outputPath: feedbackDir });
    attachUnits({ feedbackDir, unitsRoot, matchPattern: process.argv[2] ?? ".+" }); // 例: "PrimitiveUix/.+"
    ```
+
+   フォルダのリンクを `.env` に書き（`.env` は gitignore してください）、スクリプトを実行します。
+
+   ```bash
+   # .env: FEEDBACK_LINK=resrec:///...
+   npx tsx --env-file=.env src/dev/resFeedback/feedbackUnit.ts
+   ```
+
+   引数で取り込む Unit を絞れます（例: `"PrimitiveUix/.+"`）。省略するとすべての Unit が対象です。
 
    作業用のファイル `ResFeedbackOriginal.brson` と `ResFeedbackMetaOriginal.json` は gitignore し、各 Unit の `ResFeedback.brson`（と `ResFeedbackMeta.json`）をコミットします。
 4. `output.brson` をビルドし直します。
