@@ -66,8 +66,10 @@ The files below are ESM (top-level `await`, `import.meta.url`), so set `"type": 
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "jsx": "react-jsx",
+    "types": ["node"],
     "strict": true,
     "skipLibCheck": true,
+    "rootDir": "src",
     "outDir": "dist"
   },
   "include": ["src"]

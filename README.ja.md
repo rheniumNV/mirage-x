@@ -66,8 +66,10 @@ Node.js 22 以上が必要です（`@mirage-x/mirror` は 22.13 以上）。パ�
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "jsx": "react-jsx",
+    "types": ["node"],
     "strict": true,
     "skipLibCheck": true,
+    "rootDir": "src",
     "outDir": "dist"
   },
   "include": ["src"]
