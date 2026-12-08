@@ -162,7 +162,7 @@ export class MirageXServer {
   private authController(req: express.Request, res: express.Response) {
     const { connectionId } = req.params;
     const { serverId } = req.query;
-    console.info("auth requested", req.method, connectionId, req.query);
+    console.info("auth requested", req.method, connectionId);
 
     if (
       typeof connectionId !== "string" ||

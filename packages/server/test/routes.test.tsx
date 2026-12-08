@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { after, before, describe, it } from "node:test";
 
 import express from "express";
-import { WebSocketServer } from "ws";
+import { WebSocket, WebSocketServer } from "ws";
 
 import { Logger, MirageXServer } from "../src/index.js";
 
@@ -15,15 +15,15 @@ describe("MirageXServer routes", () => {
   let server: http.Server;
   let mirageX: MirageXServer;
   let base = "";
+  const { info, log, warn, debug, error } = console;
 
   before(async () => {
-    const { info, log, warn, debug } = console;
-    console.info = console.log = console.warn = console.debug = (
-      ...args: unknown[]
-    ) => {
-      logged.push(args);
-    };
-    try {
+    // Every log line, also those of the connections below.
+    console.info = console.log = console.warn = console.debug = console.error =
+      (...args: unknown[]) => {
+        logged.push(args);
+      };
+    {
       const app = express();
       server = http.createServer(app);
       const wss = new WebSocketServer({ server });
@@ -59,12 +59,11 @@ describe("MirageXServer routes", () => {
       mirageX.route(app, wss);
       await new Promise<void>((resolve) => server.listen(0, resolve));
       base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-    } finally {
-      Object.assign(console, { info, log, warn, debug });
     }
   });
 
   after(() => {
+    Object.assign(console, { info, log, warn, debug, error });
     // MirageXServer has no close() yet (#61); stop its ping interval here.
     const { intervals } = mirageX as unknown as {
       intervals: ReturnType<typeof setInterval>[];
@@ -84,9 +83,32 @@ describe("MirageXServer routes", () => {
     assert.equal(res.status, 200);
   });
 
-  it("does not log the default authentication token", () => {
-    assert.ok(logged.length > 0);
-    const text = logged.map((args) => args.map(String).join(" ")).join("\n");
+  it("does not log the default authentication token", async () => {
+    // A connection: its init gives the token to the connection's app.
+    const ws = new WebSocket(base.replace("http", "ws"));
+    const initialData = new Promise<void>((resolve, reject) => {
+      ws.on("message", (message) => {
+        if (String(message).includes("initialData")) resolve();
+      });
+      ws.on("error", reject);
+    });
+    await new Promise((resolve) => ws.once("open", resolve));
+    // The server's version is "0" without a version file.
+    const init = { version: "0", ownerId: "U-test", lang: "ja" };
+    ws.send(JSON.stringify({ type: "init", data: init }));
+    await initialData;
+    ws.close();
+    await new Promise((resolve) => ws.once("close", resolve));
+
+    const text = logged
+      .map((args) =>
+        args
+          .map((arg) => (typeof arg === "string" ? arg : JSON.stringify(arg)))
+          .join(" "),
+      )
+      .join("\n");
+    assert.match(text, /use defaultAuthenticationToken/);
+    assert.match(text, /\binit\b/);
     assert.ok(!text.includes(SECRET));
   });
 });
