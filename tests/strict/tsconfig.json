@@ -1,0 +1,19 @@
+{
+  // Strict options a consumer may use. The packages' own .d.ts are checked
+  // too (skipLibCheck false).
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": false,
+    "declaration": true,
+    "noEmit": true
+  },
+  "include": ["src"]
+}

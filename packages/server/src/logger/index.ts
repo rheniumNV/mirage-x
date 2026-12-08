@@ -15,9 +15,9 @@ export class Logger {
 
   constructor(option: {
     contextName: string;
-    parent?: Logger;
-    extraInfo?: Record<string, string>;
-    logLevel?: LogLevel;
+    parent?: Logger | undefined;
+    extraInfo?: Record<string, string> | undefined;
+    logLevel?: LogLevel | undefined;
   }) {
     this.contextName = option.contextName;
     this.parent = option.parent;
@@ -40,7 +40,7 @@ export class Logger {
     extraInfo,
   }: {
     contextName: string;
-    extraInfo?: Record<string, string>;
+    extraInfo?: Record<string, string> | undefined;
   }): Logger {
     return new Logger({
       contextName,

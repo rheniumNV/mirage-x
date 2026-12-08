@@ -74,7 +74,7 @@ export class LogicManager {
       lang: string;
       authUrl: string;
       platformApiUrl: string;
-      defaultAuthenticationToken?: string;
+      defaultAuthenticationToken?: string | undefined;
       /**
        * Where the sync events go. Set before the app is rendered: the first
        * render (and its effects) runs inside this constructor.

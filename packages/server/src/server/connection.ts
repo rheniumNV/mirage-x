@@ -47,8 +47,8 @@ export class Connection {
     authUrl: string;
     app: ComponentType;
     platformApiUrl: string;
-    defaultAuthenticationToken?: string;
-    eventCountSolver?: (eventCount: number) => number;
+    defaultAuthenticationToken?: string | undefined;
+    eventCountSolver?: ((eventCount: number) => number) | undefined;
   }) {
     this.id = randomUUID();
     this.logger = init.logger.generateChildLogger({
