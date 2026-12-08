@@ -51,7 +51,7 @@ npm install -D typescript tsx @types/react @types/express @types/ws @types/node
 
 下のサーバーの設定では、プロジェクトの `express` と `ws` を使います。express は 4 と 5 のどちらでも動きます（`@types/express` は express と同じメジャーバージョンにしてください）。pnpm では、型チェックだけでも `@types/*` が必要です。`@mirage-x/server` が依存しているものは TypeScript から見えないためです。
 
-Node.js 22 以上が必要です（`@mirage-x/mirror` は 22.13 以上）。パッケージは ESM です。CommonJS のプロジェクトからは、Node.js 22.12 以上なら `require()` で読み込めます（Node の `require(esm)`）。`react` 19（19.3 以降）は `@mirage-x/server` の peerDependency です。コンポーネントとランタイムが同じ React を使う必要があるためです。3 つのパッケージは一緒にリリースするので、バージョンを揃えてください。
+Node.js 22 以上が必要です（`@mirage-x/mirror` は 22.13 以上）。パッケージは ESM です。CommonJS のプロジェクトからは、Node.js 22.12 以上なら `require()` で読み込めます（Node の `require(esm)`。型チェックには TypeScript 5.8 以上と `module: nodenext` が必要です）。`react` 19（19.3 以降）は `@mirage-x/server` の peerDependency です。コンポーネントとランタイムが同じ React を使う必要があるためです。3 つのパッケージは一緒にリリースするので、バージョンを揃えてください。
 
 `declaration: true` にすると、Unit の props の型は `.d.ts` に `import("@mirage-x/core/props")` と書かれます。pnpm でインストールしている場合、TypeScript が参照できるのは自分のプロジェクトが直接依存しているパッケージの型だけです。export するコンポーネントのために `@types/react` を加えてください（devDependencies で足ります）。`@mirage-x/mirror` が返すもの（frdt の `Document`）も export するなら、`@frdt/frdt` を `dependencies`（ライブラリなら `peerDependencies`）に加えてください。`@frdt/frdt` は devDependencies では足りません。
 

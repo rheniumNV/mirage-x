@@ -42,6 +42,15 @@ jobs:
       - name: Test
         run: pnpm -r --if-present test
 
+      # A CommonJS project loads the packages with Node's own require(esm)
+      # (the tests run under tsx, whose require hook would hide problems
+      # such as top-level await).
+      - name: require() the packages with plain Node
+        run: |
+          for pkg in core server mirror; do
+            (cd "packages/$pkg" && node -e 'require("@mirage-x/'"$pkg"'")')
+          done
+
       - name: Build example mirror (output.brson)
         run: pnpm --filter @mirage-x/example-basic build:mirror
 
