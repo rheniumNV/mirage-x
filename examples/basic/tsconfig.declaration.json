@@ -1,0 +1,16 @@
+{
+  // Emits declarations for the Unit definitions and the app, as a library or
+  // a project with `declaration: true` would, to check that their types can
+  // be named (TS2742). The output is thrown away. The mirror files are left
+  // out: in this workspace TypeScript cannot name @frdt/frdt's types through
+  // the linked @mirage-x/mirror (a project installing it from npm can; with
+  // pnpm, add @frdt/frdt to its own dependencies).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "node_modules/.cache/declaration"
+  },
+  "include": ["src/unit/**/detail.ts", "src/unit/**/main.tsx", "src/app.tsx"]
+}

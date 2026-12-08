@@ -9,7 +9,7 @@
     "baseline:update": "tsx src/dev/checkOutput.ts --update",
     "start": "tsx src/server.ts",
     "dev": "tsx watch src/server.ts",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.declaration.json",
     "feedback:fetch": "tsx --env-file=.env src/dev/resFeedback/fetch.ts",
     "feedback:attachUnit": "tsx src/dev/resFeedback/attachUnit.ts",
     "feedback:unit": "tsx --env-file=.env src/dev/resFeedback/feedbackUnit.ts"
