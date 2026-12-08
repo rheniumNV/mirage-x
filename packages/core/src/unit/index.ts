@@ -38,17 +38,18 @@ export type getDefaultProps<C extends DetailBase> = {
   [K in keyof C["propsConfig"]]: C["propsConfig"][K]["main"];
 };
 
-type AllMainProps<C extends DetailBase> = getDefaultProps<C> &
+// Every prop of a Unit component, before getMainProps makes them optional.
+type getAllMainProps<C extends DetailBase> = getDefaultProps<C> &
   getRootSlotRefProp &
   getNamedRefProps<C> &
   (C["children"] extends "multi" ? { children?: ReactNode } : object);
 
 /**
- * A Unit component's props: every prop may be left out or `undefined` (its
- * default is used), also with `exactOptionalPropertyTypes`.
+ * A Unit component's props. Each may be left out or set to `undefined` (the
+ * default is used), also under `exactOptionalPropertyTypes`.
  */
 export type getMainProps<C extends DetailBase> = {
-  [K in keyof AllMainProps<C>]?: AllMainProps<C>[K] | undefined;
+  [K in keyof getAllMainProps<C>]?: getAllMainProps<C>[K] | undefined;
 };
 
 export type getMirrorProps<C extends DetailBase> = {

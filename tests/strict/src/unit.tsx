@@ -17,6 +17,8 @@ export const detail = {
   propsConfig: {
     text: UnitProp.String(""),
     size: UnitProp.Float(1),
+    align: UnitProp.EnumTextHorizontalAlignment("Left"),
+    onPress: UnitProp.Function<[string, number]>(() => {}),
   },
   refsConfig: { target: UnitRef.Slot() },
   children: "multi",
@@ -41,8 +43,14 @@ export const Card = (props: { text?: string; size?: number }) => {
       size={props.size}
       targetRef={ref}
       rootSlotRef={undefined}
+      align="Center"
+      onPress={(_env, label, count) => label.length + count}
     >
       <Label text="child" rootSlotRef={ref} />
+      {/* @ts-expect-error an Enum prop keeps its literal union */}
+      <Label align="Nope" />
+      {/* @ts-expect-error a Function prop keeps its parameter types */}
+      <Label onPress={(_env, label: number) => label} />
     </Label>
   );
 };
