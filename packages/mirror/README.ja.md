@@ -17,7 +17,7 @@ MirageX は 3 つのパッケージで公開していて、一緒に使います
 npm install @mirage-x/core @mirage-x/server @mirage-x/mirror react@19
 ```
 
-Node.js 22.13 以上、ESM のみです。3 つのパッケージはバージョンを揃えてください。
+Node.js 22.13 以上、ESM です（CommonJS から `require()` でも読み込めます）。3 つのパッケージはバージョンを揃えてください。
 
 ## ライセンス
 

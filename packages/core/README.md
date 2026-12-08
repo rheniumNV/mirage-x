@@ -19,7 +19,7 @@ MirageX is published as three packages, used together: [`@mirage-x/core`](https:
 npm install @mirage-x/core @mirage-x/server @mirage-x/mirror react@19
 ```
 
-Node.js 22 or later, ESM only. Keep the three packages at the same version.
+Node.js 22 or later, ESM (also `require()`-able on Node.js 22.12 or later). Keep the three packages at the same version.
 
 ## License
 
