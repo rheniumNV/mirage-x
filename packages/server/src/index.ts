@@ -1,6 +1,6 @@
 // Run time: renders your React app and syncs it to the mirror in Resonite.
 export { MirageXServer } from "./server/index.js";
-export type { MirageXServerConfig } from "./server/index.js";
+export type { MirageXRouteApp, MirageXServerConfig } from "./server/index.js";
 
 export { generateMain } from "./unit/generateMain.js";
 export { useMirrorRef } from "./hooks/useMirrorRef.js";

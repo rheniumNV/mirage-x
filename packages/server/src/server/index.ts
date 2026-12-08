@@ -54,6 +54,18 @@ const insuring =
     }
   };
 
+/**
+ * The parts of an express app that `route` uses. It is typed by shape, not as
+ * `express.Express`, so an app of express 4 or 5 fits, with either major
+ * version of `@types/express` (checked by tests/express5). Keep the method
+ * syntax: with property syntax (`use: (...) => unknown`) neither fits.
+ */
+export type MirageXRouteApp = {
+  use(path: string, ...handlers: express.RequestHandler[]): unknown;
+  get(path: string, ...handlers: express.RequestHandler[]): unknown;
+  post(path: string, ...handlers: express.RequestHandler[]): unknown;
+};
+
 export class MirageXServer {
   private config: MirageXServerConfig;
   private connectionMap = new Map<string, Connection>();
@@ -277,7 +289,7 @@ export class MirageXServer {
     res.send("ok");
   }
 
-  route(app: express.Express, wss: WebSocketServer) {
+  route(app: MirageXRouteApp, wss: WebSocketServer) {
     app.use("/output.brson", express.static(this.config.main.outputPath));
     app.get("/info", insuring(this.infoController.bind(this)));
     app.use(
