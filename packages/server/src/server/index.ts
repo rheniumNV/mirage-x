@@ -22,7 +22,7 @@ export type MirageXServerConfig = {
       interactionEvent: string;
       websocket: string;
     };
-    eventCountSolver?: (eventCount: number) => number;
+    eventCountSolver?: ((eventCount: number) => number) | undefined;
   };
   main: {
     appCode: string;
@@ -31,7 +31,7 @@ export type MirageXServerConfig = {
   };
   auth: {
     url: string;
-    defaultAuthenticationToken?: string;
+    defaultAuthenticationToken?: string | undefined;
   };
   platform: {
     api: { url: string };

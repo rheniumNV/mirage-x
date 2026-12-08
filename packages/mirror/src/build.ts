@@ -33,19 +33,21 @@ export type BuildConfig = {
     };
   };
   outputPath: string;
-  hostAccessReason?: {
-    ja: string;
-    en: string;
-    ko: string;
-  };
-  resetOnSave?: boolean;
-  developCode?: string;
+  hostAccessReason?:
+    | {
+        ja: string;
+        en: string;
+        ko: string;
+      }
+    | undefined;
+  resetOnSave?: boolean | undefined;
+  developCode?: string | undefined;
   /**
    * Where the output's `VersionNumber` and `FeatureFlags` come from.
    * `"oldest"` (default): the oldest of the core's, the frame's and the
    * Units', with the flags all of them have. `"frame"`: the frame's.
    */
-  versionSource?: VersionSource;
+  versionSource?: VersionSource | undefined;
 };
 
 export type BuildResult = {
