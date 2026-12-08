@@ -5,7 +5,8 @@ import {
   use,
   useEffect,
   useState,
-  type ReactElement,
+  type ComponentType,
+  type FC,
 } from "react";
 
 import { Logger } from "../src/index.js";
@@ -155,7 +156,7 @@ describe("DummyReactRenderer limits", () => {
 
 describe("LogicManager", () => {
   const logger = new Logger({ contextName: "test", logLevel: "error" });
-  const create = (app: () => ReactElement) =>
+  const create = (app: ComponentType) =>
     new LogicManager(app, logger, {
       connectionId: "connection",
       ownerId: "U-test",
@@ -185,5 +186,21 @@ describe("LogicManager", () => {
     } finally {
       console.info = originalInfo;
     }
+  });
+
+  it("takes any component as the app, such as an FC with optional props", () => {
+    let rendered = "";
+    const App: FC<{ title?: string }> = ({ title = "default" }) => {
+      rendered = title;
+      return null;
+    };
+    const originalInfo = console.info;
+    console.info = () => {};
+    try {
+      create(App).close();
+    } finally {
+      console.info = originalInfo;
+    }
+    assert.equal(rendered, "default");
   });
 });

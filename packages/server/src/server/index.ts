@@ -4,7 +4,7 @@ import json2emap from "json2emap";
 import fs from "node:fs";
 import http from "node:http";
 import { isPromise } from "node:util/types";
-import type { ReactElement } from "react";
+import type { ComponentType } from "react";
 import { WebSocketServer, type WebSocket } from "ws";
 import type { Logger } from "../logger/index.js";
 import { Connection } from "./connection.js";
@@ -58,11 +58,11 @@ export class MirageXServer {
   private config: MirageXServerConfig;
   private connectionMap = new Map<string, Connection>();
   private version: string;
-  private app: () => ReactElement;
+  private app: ComponentType;
   private intervals: ReturnType<typeof setInterval>[] = [];
 
   constructor(
-    app: () => ReactElement,
+    app: ComponentType,
     private logger: Logger,
     config: MirageXServerConfig,
   ) {

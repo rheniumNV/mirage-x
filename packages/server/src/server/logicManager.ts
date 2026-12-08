@@ -1,6 +1,6 @@
 import axios from "axios";
 import { jwtVerify, importSPKI } from "jose";
-import type { ReactElement } from "react";
+import type { ComponentType } from "react";
 import type { Logger } from "../logger/index.js";
 import type {
   UnitChangeClientEvent,
@@ -66,7 +66,7 @@ export class LogicManager {
   propsSetter: (props: MainRootProps) => void = () => {};
 
   constructor(
-    app: () => ReactElement,
+    app: ComponentType,
     private logger: Logger,
     init: {
       connectionId: string;

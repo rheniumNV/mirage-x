@@ -1,4 +1,9 @@
-import { useState, useEffect, type ReactNode, type ReactElement } from "react";
+import {
+  useState,
+  useEffect,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 import type { Logger } from "../logger/index.js";
 import type { UnitChangeServerEvent } from "@mirage-x/core";
 import {
@@ -63,7 +68,7 @@ const Main = ({
   );
 };
 
-export const render = (App: () => ReactElement, logger: Logger) => {
+export const render = (App: ComponentType, logger: Logger) => {
   const AppRenderer = (args: {
     connectionId: string;
     ownerId: string;

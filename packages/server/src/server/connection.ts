@@ -1,7 +1,7 @@
 import json2emap from "json2emap";
 import { randomUUID } from "node:crypto";
 import type { WebSocket } from "ws";
-import type { ReactElement } from "react";
+import type { ComponentType } from "react";
 import type { Logger } from "../logger/index.js";
 import type { UnitChangeClientEvent } from "@mirage-x/core";
 import { LogicManager } from "./logicManager.js";
@@ -50,7 +50,7 @@ export class Connection {
     version: string;
     serverId: string;
     authUrl: string;
-    app: () => ReactElement;
+    app: ComponentType;
     platformApiUrl: string;
     defaultAuthenticationToken?: string;
     eventCountSolver?: (eventCount: number) => number;
