@@ -329,7 +329,7 @@ examples/
 
 3 つのパッケージは、同じバージョンで一緒にリリースします。
 
-1. `develop` で、`packages/core/package.json`、`packages/server/package.json`、`packages/mirror/package.json`、`packages/core/src/version.ts` のバージョン（と `examples/basic/package.json` の範囲）を変え、`CHANGELOG.md` に項目を足します。そのうえで `develop` から `master` へのプルリクエストを作り、マージコミットでマージします（squash や rebase にはしません。`develop` と `master` の履歴を揃えておくためです）。
+1. `develop` で、`packages/core/package.json`、`packages/server/package.json`、`packages/mirror/package.json`、`packages/core/src/version.ts` のバージョン（と `examples/basic/package.json`・`tests/*/package.json` の範囲）を変え、`CHANGELOG.md` に項目を足します。そのうえで `develop` から `master` へのプルリクエストを作り、マージコミットでマージします（squash や rebase にはしません。`develop` と `master` の履歴を揃えておくためです）。
 2. npmjs.com で各パッケージに trusted publisher をまだ設定していなければ（下記）、ここで設定します。そのうえで、`master` のマージコミットに `v<バージョン>`（例: `v0.1.1`）のタグを付けて push します:
 
    ```bash
