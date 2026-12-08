@@ -71,10 +71,8 @@ export class MirageXServer {
     this.version = this.getVersion().version;
 
     if (this.config.auth.defaultAuthenticationToken) {
-      console.info(
-        "use defaultAuthenticationToken",
-        this.config.auth.defaultAuthenticationToken,
-      );
+      // Not the token itself: logs are often kept or shared.
+      console.info("use defaultAuthenticationToken");
     }
 
     this.intervals.push(
@@ -161,38 +159,10 @@ export class MirageXServer {
     this.connectionMap.set(connection.id, connection);
   };
 
-  private monitConnectionsController(
-    _req: express.Request,
-    res: express.Response,
-  ) {
-    const contents: {
-      id: string;
-      ownerId: string;
-      isLoggedIn: boolean;
-      eventCount: number;
-    }[] = [];
-    this.connectionMap.forEach((connection) => {
-      contents.push({
-        id: connection.id,
-        ownerId: connection.logicManager?.ownerId ?? "",
-        isLoggedIn: connection.logicManager?.authentication?.token != null,
-        eventCount: connection.event_count,
-      });
-    });
-    res.send(
-      `<html><body>${contents
-        .map(
-          (c) =>
-            `<div>${c.id} ${c.ownerId} ${c.isLoggedIn} ${c.eventCount}</div>`,
-        )
-        .join("")}</body></html>`,
-    );
-  }
-
   private authController(req: express.Request, res: express.Response) {
     const { connectionId } = req.params;
     const { serverId } = req.query;
-    console.info("auth requested", req.method, connectionId, req.query);
+    console.info("auth requested", req.method, connectionId);
 
     if (
       typeof connectionId !== "string" ||
@@ -309,10 +279,6 @@ export class MirageXServer {
 
   route(app: express.Express, wss: WebSocketServer) {
     app.use("/output.brson", express.static(this.config.main.outputPath));
-    app.get(
-      "/connections",
-      insuring(this.monitConnectionsController.bind(this)),
-    );
     app.get("/info", insuring(this.infoController.bind(this)));
     app.use(
       "/auth/:connectionId",
