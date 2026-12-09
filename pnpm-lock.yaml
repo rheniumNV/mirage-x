@@ -221,6 +221,49 @@ importers:
         specifier: ^5.8.3
         version: 5.9.3
 
+  examples/check:
+    dependencies:
+      '@frdt/frdt':
+        specifier: ^0.5.0
+        version: 0.5.0
+      '@mirage-x/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@mirage-x/mirror':
+        specifier: workspace:*
+        version: link:../../packages/mirror
+      '@mirage-x/server':
+        specifier: workspace:*
+        version: link:../../packages/server
+      express:
+        specifier: ^4.22.3
+        version: 4.22.3
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      ws:
+        specifier: ^8.17.1
+        version: 8.21.3
+    devDependencies:
+      '@types/express':
+        specifier: ^4.17.21
+        version: 4.17.25
+      '@types/node':
+        specifier: ^22.15.21
+        version: 22.20.1
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      '@types/ws':
+        specifier: ^8.5.10
+        version: 8.18.1
+      tsx:
+        specifier: ^4.19.4
+        version: 4.23.12
+      typescript:
+        specifier: ^5.8.3
+        version: 5.9.3
+
   packages/core:
     dependencies:
       '@types/react':
