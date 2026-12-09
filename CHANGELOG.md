@@ -17,6 +17,8 @@
   - The `/auth` log says "auth token received" instead of "auth success": the token is verified afterwards, which logs "auth success" or "auth failed".
   - `route(app, wss)` takes `MirageXRouteApp`, the parts of an express app it uses, so an app or router of express 4 or 5 fits with either major version of `@types/express`. `MirageXRouteApp` is exported.
   - The app passed to `MirageXServer` can be any `ComponentType` (for example a function component with optional props), not only `() => ReactElement`.
+- `@mirage-x/mirror`:
+  - Update `@frdt/frdt` to 0.5.1. With 0.5.0, pnpm warned about an unmet peer of `@napi-rs/wasm-runtime`, `npm install --strict-peer-deps` failed and a second copy of `@emnapi/*` was installed. Its Rust code is the same as 0.5.0, so the output does not change. If your project depends on `@frdt/frdt` itself, update it to 0.5.1 too (e.g. `pnpm update @frdt/frdt`), so that only one copy is installed.
 - README: the install commands list `express`, `ws` and the `@types/*` packages; the Quick start says to set `"type": "module"`, gives a minimal `tsconfig.json` and shows how to run the build, the server and the feedback script (run the build from the source with tsx: a build run from `tsc` output leaves the Units' templates empty).
 
 ## 0.1.2
