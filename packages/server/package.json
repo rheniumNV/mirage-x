@@ -1,6 +1,6 @@
 {
   "name": "@mirage-x/server",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "MirageX run time: renders a React app on the server and syncs its Units to the mirror in Resonite",
   "keywords": [
     "resonite",
