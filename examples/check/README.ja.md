@@ -89,10 +89,10 @@ pnpm --filter @mirage-x/example-check start
 
 Function の props（`onPress`・`onChange`・`onSubmit`）では、`DV/Props` の `Props.<名前>`（文字列）に関数の ID が入ります。呼ぶときは、同梱の core の `Func.EmitInteractionEvent` を使います。
 
-1. 動的変数 `Static.System.Func.EmitInteractionEvent`（Slot、`AppRoot` の変数空間）から、呼び出し用の Slot を取ります。
+1. 動的変数 `AppRoot/Static.System.Func.EmitInteractionEvent`（Slot）から、呼び出し用の Slot を取ります。`AppRoot/` は省略しないでください。各 Unit のルートには独自の変数空間があり（`DV/Props` はそこに入っています）、名前だけだとその一番近い空間を見に行きます。
 2. その Slot に、値つきの動的インパルス（文字列）`Func.EmitInteractionEvent.SetArgs` を送ります。値は引数の JSON 配列です。`onPress` は `[]`、`onChange` は値 1 つ（例：`[0.25]`）、`onSubmit` は文字列 1 つ（例：`["abc"]`。`"` と `\` はエスケープが必要）。
 3. 続けて、同じ Slot に値つきの動的インパルス（文字列）`Func.EmitInteractionEvent.Trigger` を、`Props.<名前>` の値（関数の ID）で送ります。
 
-core が、接続 ID・ユーザー ID・言語をつけてサーバーの `/events` に送ります。サーバーは `data`（引数）が配列でないと 400 を返すので、引数がなくても `SetArgs` で `[]` を渡してください。
+core が、接続 ID・ユーザー ID・言語をつけてサーバーの `/events` に送ります。引数は JSON の配列でなければなりません（それ以外は 400 で断られるか、サーバーのログにエラーが出ます）。引数がなくても `SetArgs` で `[]` を渡してください。
 
 `PrimitiveUix/*` と `Demo/*` のテンプレートは `examples/basic` と同じものです。

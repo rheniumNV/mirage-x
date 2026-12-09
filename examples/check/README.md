@@ -89,10 +89,10 @@ The six `Check/*` units have no template (`ResFeedback.brson`) yet. A unit witho
 
 For a Function prop (`onPress`, `onChange`, `onSubmit`), `Props.<name>` in `DV/Props` holds the function's id (a string). To call it, use the bundled core's `Func.EmitInteractionEvent`:
 
-1. Read the Slot for calls from the dynamic variable `Static.System.Func.EmitInteractionEvent` (a Slot, in the `AppRoot` space).
+1. Read the Slot for calls from the dynamic variable `AppRoot/Static.System.Func.EmitInteractionEvent` (a Slot). Keep the `AppRoot/` prefix: each unit's root has its own dynamic variable space (`DV/Props` is in it), and a bare name binds to that nearest space.
 2. Send that Slot the dynamic impulse with a string value `Func.EmitInteractionEvent.SetArgs`, with the arguments as a JSON array: `[]` for `onPress`, the value for `onChange` (e.g. `[0.25]`), the text for `onSubmit` (e.g. `["abc"]`; escape `"` and `\`).
 3. Then send the same Slot the dynamic impulse with a string value `Func.EmitInteractionEvent.Trigger`, with the value of `Props.<name>` (the function's id).
 
-The core adds the connection id, the user id and the language and posts it to the server's `/events`. The server answers 400 when `data` (the arguments) is not an array, so pass `[]` with `SetArgs` even when there are no arguments.
+The core adds the connection id, the user id and the language and posts it to the server's `/events`. The arguments must be a JSON array (anything else is refused with 400 or fails with an error in the server's log), so pass `[]` with `SetArgs` even when there are no arguments.
 
 The `PrimitiveUix/*` and `Demo/*` templates are the same as in `examples/basic`.
