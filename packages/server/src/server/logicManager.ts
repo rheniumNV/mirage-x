@@ -87,7 +87,7 @@ export class LogicManager {
     this.lang = init.lang;
     this.authUrl = init.authUrl;
     // Not the whole init: it holds defaultAuthenticationToken.
-    console.info("init", init.connectionId, init.lang);
+    this.logger.info("init", init.connectionId, init.lang);
 
     this.authentication = init.defaultAuthenticationToken
       ? {
@@ -112,6 +112,7 @@ export class LogicManager {
         platformApiUrl: init.platformApiUrl,
         defaultAuthentication: this.authentication,
       }),
+      (err) => this.logger.error("render error", err),
     );
   }
 
@@ -201,7 +202,7 @@ export class LogicManager {
     this.authentication = undefined;
     this.syncEventCallback = undefined;
     this.propsSetter = () => {};
-    console.info("close logic", this.ownerId);
+    this.logger.info("close logic", this.ownerId);
   }
 
   /**
@@ -239,7 +240,7 @@ export class LogicManager {
           verified.payload.exp > Date.now() / 1000
         )
       ) {
-        console.warn(
+        this.logger.warn(
           "auth failed",
           verified.payload.resoniteUserId,
           this.ownerId,
@@ -249,10 +250,10 @@ export class LogicManager {
 
       this.authentication = { token, clearAuth: this.clearAuth.bind(this) };
       this.syncProps();
-      console.info("auth success", verified.payload.resoniteUserId);
+      this.logger.info("auth success", verified.payload.resoniteUserId);
     } catch (e) {
       // Not the error itself: a claim error from jose carries the payload.
-      console.error(
+      this.logger.error(
         "auth failed",
         e instanceof Error ? `${e.name}: ${e.message}` : "unknown error",
       );

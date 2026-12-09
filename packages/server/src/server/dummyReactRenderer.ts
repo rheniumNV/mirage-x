@@ -131,10 +131,13 @@ const TinyDOMRenderer = Reconciler({
 });
 
 export const DummyReactRenderer = {
-  render(element: ReactElement) {
-    const logError = (err: unknown) => {
+  /** `logError` gets errors React reports while rendering (default: `console.error`). */
+  render(
+    element: ReactElement,
+    logError: (err: unknown) => void = (err) => {
       console.error(err);
-    };
+    },
+  ) {
     const newRoot = TinyDOMRenderer.createContainer(
       dummyInstance,
       // Since react-reconciler 0.31 every root is concurrent; the tag is not a
