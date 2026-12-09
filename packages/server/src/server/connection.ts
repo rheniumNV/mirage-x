@@ -64,7 +64,7 @@ export class Connection {
     this.ws.on("message", (message) => {
       try {
         const data = JSON.parse(message.toString()) as N2mEvent;
-        console.debug("received", data);
+        this.logger.debug("received", data);
 
         switch (data.type) {
           case "init": {
@@ -74,13 +74,13 @@ export class Connection {
             // messages).
             if (this.initialized || this.closed) {
               const why = this.closed ? "closed" : "already initialized";
-              console.warn("ignored init:", why, this.id);
+              this.logger.warn("ignored init:", why);
               return;
             }
             this.initialized = true;
             const eventType = data.data.eventType ?? "sync";
             if (eventType !== "sync") {
-              console.warn("unsupported eventType", eventType);
+              this.logger.warn("unsupported eventType", eventType);
               this.ws.close();
               return;
             }
@@ -101,7 +101,11 @@ export class Connection {
 
             if (this.version !== data.data.version) {
               this.ws.close();
-              console.info("version mismatch", this.version, data.data.version);
+              this.logger.info(
+                "version mismatch",
+                this.version,
+                data.data.version,
+              );
               return;
             }
 
@@ -123,7 +127,7 @@ export class Connection {
                 }
               }, 10);
             }
-            this.logicManager = new LogicManager(init.app, init.logger, {
+            this.logicManager = new LogicManager(init.app, this.logger, {
               connectionId: this.id,
               ownerId: data.data.ownerId,
               lang: data.data.lang,
@@ -146,7 +150,7 @@ export class Connection {
             break;
         }
       } catch (e) {
-        console.error(e);
+        this.logger.error(e);
       }
     });
 
@@ -163,14 +167,14 @@ export class Connection {
         clearInterval(this.eventSendInterval);
         this.eventSendInterval = undefined;
       }
-      console.log("close", this.id);
+      this.logger.info("close");
     };
 
     this.ws.on("close", clean);
 
     const initTimeout = setTimeout(() => {
       if (!this.logicManager) {
-        console.warn("initialize timeout");
+        this.logger.warn("initialize timeout");
         clean();
         this.ws.close();
       }

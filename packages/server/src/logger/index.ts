@@ -77,37 +77,40 @@ export class Logger {
       .join(". ");
   }
 
-  public fatal(...args: string[]): void {
+  public fatal(...args: unknown[]): void {
     if (this.shouldOutputFatal) {
       console.error("[FATAL]", this.getPrefix(), ...args, this.getSuffix());
     }
   }
 
-  public error(...args: string[]): void {
+  public error(...args: unknown[]): void {
     if (this.shouldOutputError) {
       console.error("[ERROR]", this.getPrefix(), ...args, this.getSuffix());
     }
   }
 
-  public warn(...args: string[]): void {
+  public warn(...args: unknown[]): void {
     if (this.shouldOutputWarn) {
       console.warn("[WARN]", this.getPrefix(), ...args, this.getSuffix());
     }
   }
 
-  public info(...args: string[]): void {
+  public info(...args: unknown[]): void {
     if (this.shouldOutputInfo) {
       console.info("[INFO]", this.getPrefix(), ...args, this.getSuffix());
     }
   }
 
-  public debug(...args: string[]): void {
+  public debug(...args: unknown[]): void {
     if (this.shouldOutputDebug) {
       console.debug("[DEBUG]", this.getPrefix(), ...args, this.getSuffix());
     }
   }
 
-  /** Debug-only helper that accepts non-string values. */
+  /**
+   * Same as `debug` (kept from when the others took only strings).
+   * @deprecated Use `debug`.
+   */
   public debugUnknown(...args: unknown[]): void {
     if (this.shouldOutputDebug) {
       console.debug("[DEBUG]", this.getPrefix(), ...args, this.getSuffix());
