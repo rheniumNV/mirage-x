@@ -87,7 +87,8 @@ export class LogicManager {
     this.lang = init.lang;
     this.authUrl = init.authUrl;
     // Not the whole init: it holds defaultAuthenticationToken.
-    this.logger.info("init", init.connectionId, init.lang);
+    // The connection id is in the logger's suffix.
+    this.logger.info("init", init.lang);
 
     this.authentication = init.defaultAuthenticationToken
       ? {

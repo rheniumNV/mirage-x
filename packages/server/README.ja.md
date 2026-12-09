@@ -7,7 +7,7 @@
 - `MirageXServer`: サーバーで React アプリを描画し、その変更を Resonite のミラーに送ります（express + WebSocket）
 - `generateMain`: Unit を React のコンポーネントにします
 - フック: `useMirrorRef`、`useBoundCallback`、`useMainRootContext`
-- `Logger` と、コンポーネントからログを出すための `useLogger` / `LogContext`。`useLogger()` は、`MirageXServer` に渡した logger の子（コンテキスト名 `render`）を返します。`LogContext` は、子に独自のコンテキスト名を持つさらに子の logger を渡します
+- `Logger` と、コンポーネントからログを出すための `useLogger` / `LogContext`。`useLogger()` は、`MirageXServer` に渡した logger の下の logger（コンテキストは `connection > render`、接続の `connectionId` 付き）を返します。`LogContext` は、子に独自のコンテキスト名を持つさらに子の logger を渡します。`MirageXServer` に渡した logger の `logLevel` は、MirageX 自身のログにも効きます。`debug` では Resonite から受け取ったメッセージをすべて出します
 
 `react` 19（19.3 以降）は peerDependency です。コンポーネントとランタイムが同じ React を使う必要があるためです。
 

@@ -7,7 +7,7 @@ The run-time part of [MirageX](https://github.com/rheniumNV/mirage-x#readme), a 
 - `MirageXServer`: renders your React app on the server and sends its changes to the mirror in Resonite (express + WebSocket)
 - `generateMain`: a Unit as a React component
 - Hooks: `useMirrorRef`, `useBoundCallback`, `useMainRootContext`
-- `Logger`, and `useLogger` / `LogContext` for logging from your components: `useLogger()` returns a child of the logger given to `MirageXServer` (context name `render`), and `LogContext` gives its children a further child logger with its own context name
+- `Logger`, and `useLogger` / `LogContext` for logging from your components: `useLogger()` returns a logger under the one given to `MirageXServer`, with the contexts `connection > render` and the connection's `connectionId`, and `LogContext` gives its children a further child logger with its own context name. The `logLevel` of the logger given to `MirageXServer` also controls MirageX's own logs; `debug` logs every message received from Resonite
 
 `react` 19 (19.3 or later) is a peer dependency: your components and the runtime must share one React.
 

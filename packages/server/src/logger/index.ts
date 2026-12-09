@@ -107,7 +107,10 @@ export class Logger {
     }
   }
 
-  /** Same as `debug` (kept from when the others took only strings). */
+  /**
+   * Same as `debug` (kept from when the others took only strings).
+   * @deprecated Use `debug`.
+   */
   public debugUnknown(...args: unknown[]): void {
     if (this.shouldOutputDebug) {
       console.debug("[DEBUG]", this.getPrefix(), ...args, this.getSuffix());

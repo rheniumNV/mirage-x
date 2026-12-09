@@ -23,6 +23,20 @@ const start = async (logLevel: LogLevel): Promise<Started> => {
     (...args: unknown[]) => {
       logged.push(args);
     };
+  const restore = () => Object.assign(console, { info, log, warn, debug, error });
+  try {
+    return await listen(logLevel, logged, restore);
+  } catch (e) {
+    restore();
+    throw e;
+  }
+};
+
+const listen = async (
+  logLevel: LogLevel,
+  logged: unknown[][],
+  restore: () => void,
+): Promise<Started> => {
   const app = express();
   const server = http.createServer(app);
   const wss = new WebSocketServer({ server });
@@ -61,7 +75,7 @@ const start = async (logLevel: LogLevel): Promise<Started> => {
     base: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     logged,
     stop: () => {
-      Object.assign(console, { info, log, warn, debug, error });
+      restore();
       // MirageXServer has no close() yet (#61); stop its ping interval here.
       const { intervals } = mirageX as unknown as {
         intervals: ReturnType<typeof setInterval>[];
@@ -125,7 +139,7 @@ describe("MirageXServer routes", () => {
     const text = textOf(started.logged);
     assert.match(text, /use defaultAuthenticationToken/);
     // The connection's app was created (it logs this line).
-    assert.match(text, /\binit \S+ ja\b/);
+    assert.match(text, /\binit ja connectionId: \S+/);
     assert.ok(!text.includes(SECRET));
   });
 });
@@ -136,12 +150,21 @@ describe("MirageXServer logs", () => {
     try {
       await connectOnce(started.base);
       await fetch(`${started.base}/info`);
+      // Logged at info: the request, and that the token was received.
+      const res = await fetch(`${started.base}/auth/unknown?serverId=server`, {
+        headers: { authorization: "Bearer token" },
+      });
+      assert.equal(res.status, 404);
     } finally {
       started.stop();
     }
-    // At "warn", the connection, its init, the messages received and the
-    // close are not logged.
-    assert.deepEqual(started.logged, []);
+    // At "warn", the connection, its init, the messages received, the close
+    // and the auth request are not logged (the unknown connection is a warning,
+    // so it is the one line).
+    assert.deepEqual(
+      textOf(started.logged).split("\n").map((line) => line.replace(/^\[WARN\] \S+ /, "")),
+      ["[test] connection not found "],
+    );
   });
 
   it("logs a connection's lines with the Logger's context", async () => {
