@@ -11,7 +11,7 @@
   - Fixed: with `declaration: true`, exporting a Unit component failed with TS2742 because its props' types were not reachable through `exports`. They are published as `@mirage-x/core/props`. With pnpm, your project also needs some direct dependencies for TypeScript to name these types; see the README.
   - A Unit component's props type is `getMainProps<Detail>`: each prop may be left out or `undefined`. It reads the same as before without `exactOptionalPropertyTypes`, and declaration files write it as `getMainProps<...>`.
 - `@mirage-x/server`:
-  - Removed the `/connections` route, a debugging leftover that listed every connection's owner (Resonite user id) and login state without authentication. It now returns 404.
+  - Removed the `/connections` route, a debugging leftover that listed every connection's owner (Resonite user id) and login state without authentication. It now returns 404. The unused `MirageXServer.info()` method, which returned the number of connections, is removed too.
   - Logs no longer contain the default authentication token: at startup and in the `init` log (now only the connection id and language). The `/auth` log no longer includes the request's query string. An authentication error is logged by its name and message only, not with the token's payload.
   - `route(app, wss)` takes `MirageXRouteApp`, the parts of an express app it uses, so an app or router of express 4 or 5 fits with either major version of `@types/express`. `MirageXRouteApp` is exported.
   - The app passed to `MirageXServer` can be any `ComponentType` (for example a function component with optional props), not only `() => ReactElement`.

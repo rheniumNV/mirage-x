@@ -107,12 +107,6 @@ export class MirageXServer {
     }
   }
 
-  info() {
-    return {
-      connections: this.connectionMap.size,
-    };
-  }
-
   reloadVersion() {
     const currentVersion = this.getVersion().version;
     if (currentVersion !== this.version) {
