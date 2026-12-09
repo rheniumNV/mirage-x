@@ -40,7 +40,7 @@ const EnabledToggle = () => {
     <CheckRow
       id="3-2"
       title={t("有効/無効", "Enabled")}
-      expect={t("右のボタンは「無効」の間は押しても回数が増えない", "The right button does not count while it is disabled")}
+      expect={t("右のボタンは「有効」の間は押すと増え、「無効」の間は押せない（テンプレートの確認）", "The right button counts while enabled; it cannot be pressed while disabled (checks the template)")}
     >
       <Button
         label={t("切り替え", "Toggle")}
@@ -48,7 +48,7 @@ const EnabledToggle = () => {
         onPress={() => setEnabled((e) => !e)}
       />
       <Button
-        label={enabled ? t("有効：押せる", "Enabled") : t("無効", "Disabled")}
+        label={enabled ? t("有効：押せる", "Enabled: press") : t("無効", "Disabled")}
         enabled={enabled}
         color={enabled ? colors.accent : colors.box}
         preferredWidth={240}
@@ -150,7 +150,7 @@ const TextFieldCheck = () => {
         preferredWidth={420}
         onSubmit={(_env, value) => setText(value)}
       />
-      <Text>{text === undefined ? t("（未入力）", "(nothing yet)") : `「${text}」`}</Text>
+      <Text>{text === undefined ? t("（未入力）", "(nothing yet)") : t(`「${text}」`, `"${text}"`)}</Text>
     </CheckRow>
   );
 };
@@ -161,7 +161,7 @@ const Thrower = () => {
     <CheckRow
       id="3-7"
       title={t("エラーを投げる処理", "A handler that throws")}
-      expect={t("押してもアプリは止まらない。サーバーのログに check: intended error が出て、他のボタンも動き続ける", "The app keeps running; the server logs check: intended error; other buttons still work")}
+      expect={t("押しても止まらず、他のボタンも動く。ログに check: intended error", "Nothing stops; other buttons still work. Logs check: intended error")}
     >
       <Button
         label={t("エラー", "Throw")}

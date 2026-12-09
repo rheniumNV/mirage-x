@@ -1,7 +1,14 @@
 import { useMainRootContext } from "@mirage-x/server";
 import { Suspense, use, useEffect } from "react";
 
-import { HStack, Label, VStack } from "../unit/main.js";
+import {
+  Canvas,
+  HStack,
+  Label,
+  PrimitiveImage,
+  PrimitiveText,
+  VStack,
+} from "../unit/main.js";
 import {
   CheckRow,
   Swatch,
@@ -20,11 +27,6 @@ const cycle: { name: [string, string]; color: Color }[] = [
   { name: ["青", "blue"], color: colors.blue },
 ];
 
-const letters = [
-  { key: "A", color: colors.red },
-  { key: "B", color: colors.green },
-  { key: "C", color: colors.blue },
-];
 
 // One promise per load, kept while it is shown (React's `use` needs the same
 // promise on every render of a suspended component).
@@ -63,6 +65,34 @@ const SuspenseCheck = () => {
   );
 };
 
+/**
+ * For check 2-7: a small panel right of the main one that turns (FloatQ),
+ * moves up and down (Float3) and changes its width (Float2). It uses only the
+ * PrimitiveUix units, whose templates ship with the example.
+ */
+export const MovingPanel = () => {
+  const step = useTick(100);
+  const angle = (step / 50) * Math.PI; // one turn in 10 s
+  const phase = (step / 20) * Math.PI; // 4 s per up-and-down
+  return (
+    <Canvas
+      size={[300 + 100 * Math.sin(phase), 200]}
+      position={[1.05, 0.15 * Math.sin(phase), 0]}
+      rotation={[0, Math.sin(angle / 2), 0, Math.cos(angle / 2)]}
+    >
+      <PrimitiveImage color={colors.accent}>
+        <PrimitiveText
+          content="2-7"
+          size={64}
+          color={[1, 1, 1, 1]}
+          horizontalAlign="Center"
+          verticalAlign="Middle"
+        />
+      </PrimitiveImage>
+    </Canvas>
+  );
+};
+
 /** Page 2: values that change by themselves, on timers. */
 export const UpdatePage = () => {
   const t = useT();
@@ -70,9 +100,6 @@ export const UpdatePage = () => {
   const twoSeconds = useTick(2000);
   const now = clock(new Date());
   const current = cycle[second % cycle.length]!;
-  const order = letters.map(
-    (_, i) => letters[(i + twoSeconds) % letters.length]!,
-  );
   const count = twoSeconds % 6;
   const explicit = twoSeconds % 2 === 0;
 
@@ -110,18 +137,6 @@ export const UpdatePage = () => {
 
       <CheckRow
         id="2-4"
-        title={t("並べ替え（key）", "Reordering (keys)")}
-        expect={t("2 秒ごとに順番が回る。A=赤・B=緑・C=青 の組み合わせは変わらない", "The order rotates every 2 s; A stays red, B green, C blue")}
-      >
-        {order.map((item) => (
-          <HStack key={item.key} color={item.color} preferredWidth={100} padding={4}>
-            <Label content={item.key} size={36} horizontalAlign="Center" flexibleWidth={1} />
-          </HStack>
-        ))}
-      </CheckRow>
-
-      <CheckRow
-        id="2-5"
         title={t("リストの増減", "Growing list")}
         expect={t("四角が 2 秒ごとに 1 つずつ増え、5 個の次は 0 個に戻る", "One more square every 2 s; after 5 it goes back to 0")}
       >
@@ -132,9 +147,9 @@ export const UpdatePage = () => {
       </CheckRow>
 
       <CheckRow
-        id="2-6"
+        id="2-5"
         title={t("値を undefined に戻す", "Back to undefined")}
-        expect={t("2 秒ごとに「赤（指定）」と「白（既定値）」が入れ替わり、文字の色も赤と白になる", 'Every 2 s it switches between "red (set)" and "white (default)", in that color')}
+        expect={t("2 秒ごとに「赤（指定）」と「白（既定値）」が入れ替わり、文字の色も赤と白になる", 'Every 2 s: "red (set)" in red, then "white (default)" in white')}
       >
         <Label
           content={explicit ? t("赤（指定）", "red (set)") : t("白（既定値）", "white (default)")}
@@ -145,11 +160,19 @@ export const UpdatePage = () => {
       </CheckRow>
 
       <CheckRow
-        id="2-7"
+        id="2-6"
         title="Suspense"
         expect={t("「読み込み中…」が 2 秒出て、「読み込み完了」に変わる（6 秒ごとに繰り返す）", '"Loading…" for 2 s, then "Loaded" (repeats every 6 s)')}
       >
         <SuspenseCheck />
+      </CheckRow>
+
+      <CheckRow
+        id="2-7"
+        title={t("回転と移動（ベクトル）", "Turning and moving (vectors)")}
+        expect={t("右の青い「2-7」の板が回り、上下に動き、幅が変わる", 'The blue "2-7" panel on the right turns, moves up and down and changes width')}
+      >
+        <Text color={colors.muted}>{t("→ パネルの右", "→ right of the panel")}</Text>
       </CheckRow>
     </VStack>
   );

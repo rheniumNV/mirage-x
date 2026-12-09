@@ -57,6 +57,8 @@ const mirageXConfig = {
   },
   auth: {
     url: config.auth.url,
+    // Optional: with a token, check 4-3 starts authenticated.
+    defaultAuthenticationToken: process.env.DEFAULT_AUTH_TOKEN,
   },
   platform: {
     api: { url: config.platform.api.url },

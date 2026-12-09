@@ -6,14 +6,16 @@ MirageX の主な機能を一通り使う、動作確認用のアプリです。
 
 画面は 4 ページに分かれています。各行は左から「番号と項目」「確認するもの」「こうなっていれば OK」の順に並んでいます。
 
-| ページ | 内容 | 必要なテンプレート |
-| --- | --- | --- |
-| 1 表示 | 文字列・色・数値・列挙型・真偽値の props、入れ子 | Check/VStack・HStack・Label |
-| 2 更新 | タイマーでの更新、追加と削除、key での並べ替え、リストの増減、`undefined` に戻した props、Suspense | 同上 |
-| 3 操作 | ボタン、有効/無効、関数の差し替え、非同期の処理、スライダー（数値の引数）、テキスト入力（文字列の引数）、エラーを投げる処理、`useBoundCallback` | 加えて Check/Button・Slider・TextField |
-| 4 その他 | 接続したユーザー、言語、認証の状態、`useLogger` / `LogContext`、Slot の参照 | Check/Button |
+| ページ | 内容 |
+| --- | --- |
+| 1 表示 | 文字列・色・数値・列挙型・真偽値の props、入れ子 |
+| 2 更新 | タイマーでの更新、追加と削除、リストの増減、`undefined` に戻した props、Suspense、ベクトルの props（回転・移動・大きさ） |
+| 3 操作 | ボタン、有効/無効、関数の差し替え、非同期の処理、スライダー（数値の引数）、テキスト入力（文字列の引数）、エラーを投げる処理、`useBoundCallback` |
+| 4 その他 | 接続したユーザーと接続 ID、言語、認証と `clearAuth`、`useLogger` / `LogContext`、Slot の参照 |
 
-キャンバスの上の青い帯（ステータスバー）は、テンプレートが同梱されている PrimitiveUix の Unit だけで作っています。`Check/*` のテンプレートがまだなくても、ここで接続と更新を確認できます。時刻が 1 秒ごとに進んでいれば、サーバーとつながっています。
+ページの表示には `Check/VStack`・`HStack`・`Label`・`Button`（上部のページの切り替え）のテンプレートが、3 ページ目にはさらに `Check/Slider`・`TextField` のテンプレートが必要です（[テンプレートを作る](#テンプレートを作る初回だけ)）。
+
+キャンバスの上の青い帯（ステータスバー）と、2-7 の板は、テンプレートが同梱されている PrimitiveUix の Unit だけで作っています。`Check/*` のテンプレートがまだなくても、ステータスバーの時刻が 1 秒ごとに進んでいれば、サーバーとつながっていて更新も届いています。
 
 ## 動かす
 
@@ -28,14 +30,30 @@ pnpm --filter @mirage-x/example-check start
 
 サーバーは `http://localhost:3200/` で待ち受けます（`examples/basic` は 3100 なので、同時に動かせます）。`examples/check/output/output.brson` を Resonite のワールドにドラッグしてください。
 
+4-3（認証）も確認するときは、`examples/check/.env` に `DEFAULT_AUTH_TOKEN=` と任意の文字列を書いてから起動します（`.env.example` を参照）。
+
 ## 確認の手順
 
 1. ステータスバーの時刻が進むことを確認します（接続と更新）。
-2. 「1 表示」から「4 その他」まで、上部のボタンでページを切り替え、各行の右の説明どおりかを見ていきます。ページの切り替え自体も、大きな部分のマウントとアンマウントの確認になります。
-3. 「3 操作」の 3-7 を押したら、サーバーのログに `[ERROR] … interactionEvent error Error: check: intended error` が出て、他のボタンが引き続き動くことを確認します。
-4. 「4 その他」の 4-4 を押したら、サーバーのログに `[check-4-4] check: button pressed <回数>` が出ることを確認します。
+2. 上部のボタンで「1 表示」から「4 その他」までページを切り替え、各行の右の説明どおりかを見ていきます。ページの切り替え自体も、大きな部分のマウントとアンマウントの確認になります。
+3. 3-7 を押したら、サーバーのログに次のような行が出て、他のボタンが引き続き動くことを確認します。
+
+   ```text
+   [ERROR] … [example-check] interactionEvent error Error: check: intended error
+   ```
+
+4. 4-4 を押したら、サーバーのログに次のような行が出ることを確認します（末尾は押した回数と接続 ID）。
+
+   ```text
+   [INFO] … [example-check > connection > render > check-4-4] check: button pressed 1 connectionId: …
+   ```
+
+5. 複数の接続：オブジェクトをもう 1 つ出す（または別のユーザーが開く）と、それぞれが自分のページと回数を持ち、4-1 の接続 ID が違うことを確認します。
+6. バージョンの更新：サーバーを動かしたまま `build:mirror` をもう一度実行すると（出力が変わったとき）、開いているオブジェクトにバージョンが届いて接続し直すことを確認します。
 
 説明と違う動きをした行があれば、その番号を控えてください。
+
+兄弟の Unit の並び順（key での並べ替えや、途中への追加）は、今の MirageX では同期されないため、確認に入れていません（#89）。
 
 ## テンプレートを作る（初回だけ）
 
@@ -51,19 +69,30 @@ pnpm --filter @mirage-x/example-check start
 
 3. できた `src/unit/Check/*/ResFeedback.brson`（と `ResFeedbackMeta.json`）をコミットします。
 
-各 Unit が持つ props と、つなぐ先の目安です。
+### 各 Unit
 
 | Unit | 作るもの | props |
 | --- | --- | --- |
-| `Check/VStack` | VerticalLayout と背景の Image、LayoutElement | `color`（Image の色、既定は透明）、`spacing`、`padding`（上下左右）、`forceExpandWidth` / `forceExpandHeight`、レイアウト共通 |
-| `Check/HStack` | HorizontalLayout と背景の Image、LayoutElement | VStack と同じ |
+| `Check/VStack` | VerticalLayout と背景の Image、LayoutElement | `color`（Image の色、既定は透明）、`spacing`、`padding`、`forceExpandWidth`（既定 true）/ `forceExpandHeight`（既定 false）、レイアウト共通 |
+| `Check/HStack` | HorizontalLayout と背景の Image、LayoutElement | VStack と同じ。ただし既定は `forceExpandWidth` が false、`forceExpandHeight` が true |
 | `Check/Label` | Text、LayoutElement | `content`、`size`、`color`、`horizontalAlign`、`verticalAlign`、レイアウト共通 |
-| `Check/Button` | Button と背景の Image、子に Text、LayoutElement | `label`、`color`（背景）、`textColor`、`enabled`（Button が押せるか）、`onPress`、レイアウト共通 |
+| `Check/Button` | Button と背景の Image、子に Text、LayoutElement | `label`、`color`（背景）、`textColor`、`enabled`、`onPress`、レイアウト共通 |
 | `Check/Slider` | 0〜1 の Slider、LayoutElement | `value`（初期位置）、`onChange`、レイアウト共通 |
 | `Check/TextField` | TextField、LayoutElement | `placeholder`、`onSubmit`、レイアウト共通 |
 
 - レイアウト共通の props：`preferredWidth`・`preferredHeight`・`flexibleWidth`・`flexibleHeight`（LayoutElement の同名のフィールド。`-1` は指定なし）と、`active`（Unit のルートの Slot の Active）。
-- Function の props（`onPress`・`onChange`・`onSubmit`）には、`DV/Props` の `Props.<名前>` に関数の ID（文字列）が入ります。押した・動かした・確定したときに、MirageX の関数の呼び出しの仕組みでこの ID を呼んでください。引数は、`onPress` はなし、`onChange` は値（数値）1 つ、`onSubmit` は入力した文字列 1 つです。
-- `enabled` が false の間は、Button が押せないようにしてください（3-2 で確認します）。
+- `padding` は上下左右の 4 つのフィールドに使います。ValueCopy などで 1 つの値を 4 つに配ってください。
+- `Check/Button` の `color`：Button は普通、ColorDriver で Image の色を動かしています。`Props.color` は Image の Tint ではなく、ColorDriver の通常の色（NormalColor）に向けるか、ColorDriver を外してください。`enabled` は Button コンポーネントの Enabled に向けます（3-2 で確認します。サーバーは無効のボタンの呼び出しも受け付けるので、押せなくするのはテンプレートの役目です）。
+- `Check/Slider` の `value`：Slider の値を `Props.value` で駆動すると、ユーザーが動かせなくなります。最初の位置として一度だけ書き込んでください。`onChange` は、動かしている間ずっとではなく、手を離したときか間引いて呼ぶと、サーバーへのリクエストが減ります。
+
+### Function の props の呼び方
+
+Function の props（`onPress`・`onChange`・`onSubmit`）では、`DV/Props` の `Props.<名前>`（文字列）に関数の ID が入ります。呼ぶときは、同梱の core の `Func.EmitInteractionEvent` を使います。
+
+1. 動的変数 `Static.System.Func.EmitInteractionEvent`（Slot、`AppRoot` の変数空間）から、呼び出し用の Slot を取ります。
+2. その Slot に、値つきの動的インパルス（文字列）`Func.EmitInteractionEvent.SetArgs` を送ります。値は引数の JSON 配列です。`onPress` は `[]`、`onChange` は値 1 つ（例：`[0.25]`）、`onSubmit` は文字列 1 つ（例：`["abc"]`。`"` と `\` はエスケープが必要）。
+3. 続けて、同じ Slot に値つきの動的インパルス（文字列）`Func.EmitInteractionEvent.Trigger` を、`Props.<名前>` の値（関数の ID）で送ります。
+
+core が、接続 ID・ユーザー ID・言語をつけてサーバーの `/events` に送ります。サーバーは `data`（引数）が配列でないと 400 を返すので、引数がなくても `SetArgs` で `[]` を渡してください。
 
 `PrimitiveUix/*` と `Demo/*` のテンプレートは `examples/basic` と同じものです。

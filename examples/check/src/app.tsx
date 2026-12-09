@@ -5,7 +5,7 @@ import { useState } from "react";
 import { DisplayPage } from "./pages/display.js";
 import { InteractPage } from "./pages/interact.js";
 import { OtherPage } from "./pages/other.js";
-import { UpdatePage } from "./pages/update.js";
+import { MovingPanel, UpdatePage } from "./pages/update.js";
 import { clock, colors, useT, useTick } from "./ui.js";
 import {
   Button,
@@ -90,6 +90,8 @@ export const App = () => {
           <Page />
         </VStack>
       </Canvas>
+
+      {page === 1 ? <MovingPanel /> : null}
 
       {/* The ref demo of examples/basic, for check 4-5. */}
       <SlotHost

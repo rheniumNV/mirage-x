@@ -27,15 +27,16 @@ const LogButton = () => {
 /** Page 4: the connection, its user and the server side. */
 export const OtherPage = () => {
   const t = useT();
-  const { ownerId, ownerUser, lang, authentication } = useMainRootContext();
+  const { connectionId, ownerId, ownerUser, lang, authentication } =
+    useMainRootContext();
   return (
     <VStack spacing={8} padding={0}>
       <CheckRow
         id="4-1"
         title={t("接続したユーザー", "Connected user")}
-        expect={t("自分のユーザー名と ID（名前は少し遅れて出る）", "Your user name and id (the name may take a moment)")}
+        expect={t("自分のユーザー名・ID・接続ごとの接続 ID。名前が（取得中）のままなら取得の失敗", "Your name, id and connection id; a name stuck at (loading) means the lookup failed")}
       >
-        <Text>{`${ownerUser?.username ?? t("（取得中）", "(loading)")} / ${ownerId}`}</Text>
+        <Text size={24}>{`${ownerUser?.username ?? t("（取得中）", "(loading)")} / ${ownerId} / ${connectionId.slice(0, 8)}`}</Text>
       </CheckRow>
 
       <CheckRow
@@ -49,17 +50,24 @@ export const OtherPage = () => {
       <CheckRow
         id="4-3"
         title={t("認証", "Authentication")}
-        expect={t("このサンプルの設定では「未認証」", 'With this example\'s config: "not authenticated"')}
+        expect={t("DEFAULT_AUTH_TOKEN を設定していれば「認証済み」、「解除」で「未認証」", 'With DEFAULT_AUTH_TOKEN set, "authenticated"; "Sign out" makes it "not authenticated"')}
       >
         <Text color={authentication ? colors.green : colors.muted}>
           {authentication ? t("認証済み", "authenticated") : t("未認証", "not authenticated")}
         </Text>
+        {authentication ? (
+          <Button
+            label={t("解除", "Sign out")}
+            preferredWidth={160}
+            onPress={() => void authentication.clearAuth()}
+          />
+        ) : null}
       </CheckRow>
 
       <CheckRow
         id="4-4"
         title={t("ログ（useLogger）", "Logging (useLogger)")}
-        expect={t("押すとサーバーのログに [check-4-4] … check: button pressed と回数が出る", "Each press logs [check-4-4] … check: button pressed and the count on the server")}
+        expect={t("押すとサーバーのログに「check-4-4] check: button pressed 回数」", 'Each press logs "check-4-4] check: button pressed <count>"')}
       >
         <LogContext contextName="check-4-4">
           <LogButton />
@@ -69,7 +77,7 @@ export const OtherPage = () => {
       <CheckRow
         id="4-5"
         title={t("Slot の参照（ref）", "Slot references (refs)")}
-        expect={t("キャンバスの下の Ref のデモ（examples/basic と同じ）で、2 つの SlotTarget の Props.target に SlotHost の root と anchor が入っている", "In the ref demo below the canvas (as in examples/basic), the two SlotTargets' Props.target hold SlotHost's root and anchor")}
+        expect={t("Inspector：下の 2 つの SlotTarget の target が SlotHost の root / anchor", "Inspector: the two SlotTargets below hold SlotHost's root / anchor in target")}
       >
         <Text color={colors.muted}>{t("Inspector で確認", "Check in the Inspector")}</Text>
       </CheckRow>
