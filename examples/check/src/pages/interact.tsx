@@ -58,6 +58,7 @@ const EnabledToggle = () => {
         label={enabled ? t("有効：押せる", "Enabled: press") : t("無効", "Disabled")}
         enabled={enabled}
         color={enabled ? colors.accent : colors.box}
+        textColor={enabled ? colors.text : colors.muted}
         preferredWidth={240}
         onPress={() => setCount((c) => c + 1)}
       />
@@ -127,14 +128,14 @@ const AsyncHandler = () => {
 const NumberCheck = () => {
   const t = useT();
   const [value, setValue] = useState<number>();
-  const width = 300;
+  const width = 260;
   return (
     <CheckRow
       id="3-5"
       title={t("数値の引数", "Number argument")}
-      expect={t("押した数値が出て、青いバーがその長さになる", "Shows the number pressed; the blue bar takes that length")}
+      expect={t("押した数値が出て、青いバーがその割合だけ伸びる", "Shows the number pressed; the blue bar fills that fraction")}
     >
-      <NumberChoice preferredWidth={360} onSelect={(_env, v) => setValue(v)} />
+      <NumberChoice preferredWidth={320} onSelect={(_env, v) => setValue(v)} />
       <Label content={value === undefined ? "—" : String(value)} size={32} preferredWidth={80} />
       <HStack color={colors.box} preferredWidth={width} padding={0}>
         <Swatch color={colors.blue} width={Math.round(width * Math.min(Math.max(value ?? 0, 0), 1))} />

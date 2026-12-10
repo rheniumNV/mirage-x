@@ -17,7 +17,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "../../..");
 const outRoot = path.resolve(here, "../src/unit");
 /** A .brson is a 9-byte header and Brotli-compressed BSON. */
-const readRaw = (buf) => ({ doc: deserialize(zlib.brotliDecompressSync(buf.subarray(9))) });
+const readBson = (buf) => deserialize(zlib.brotliDecompressSync(buf.subarray(9)));
+/** Fixed, so running the script again gives the same files. */
+const META = { id: "generated", creationTime: "2026-12-10T00:00:00Z" };
 const open = (p) => Document.open(fs.readFileSync(path.join(repo, p)));
 const src = {
   text: open("examples/basic/src/unit/PrimitiveUix/PrimitiveText/ResFeedback.brson"),
@@ -30,10 +32,11 @@ const S = (value) => ({ kind: "string", value });
 const F = (value) => ({ kind: "float", value });
 const B = (value) => ({ kind: "bool", value });
 
-const slotNamed = (doc, name) => {
-  const s = doc.root().subtree().find((x) => x.name() === name || x.id() === name);
-  if (!s) throw new Error(`no slot ${name}`);
-  return s;
+/** The one slot under `parent` (default: the root) with this name or id. */
+const slotNamed = (doc, name, parent = doc.root()) => {
+  const hits = parent.subtree().filter((x) => x.name() === name || x.id() === name);
+  if (hits.length !== 1) throw new Error(`${hits.length} slots named ${name} under ${parent.name()}`);
+  return hits[0];
 };
 const indexOf = (slot, re, nth = 0) => {
   const hits = slot.components().map((c, i) => [c, i]).filter(([c]) => re.test(c.typeName));
@@ -104,7 +107,7 @@ const makeUnit = (code) => {
 
 /** `{ field(ownerId, name) }`: the id of a component's or slot's field. */
 const fieldIds = (doc) => {
-  const { doc: raw } = readRaw(Buffer.from(doc.writeBrson()));
+  const raw = readBson(Buffer.from(doc.writeBrson()));
   const map = new Map();
   const add = (ownerId, data) => {
     const fields = {};
@@ -112,7 +115,7 @@ const fieldIds = (doc) => {
     map.set(ownerId, { fields, data });
   };
   const walk = (s) => {
-    add(s.ID, s);
+    add(s.ID, s); // a slot's own fields, such as Active
     for (const c of s.Components.Data) add(c.Data.ID, c.Data);
     for (const c of s.Children ?? []) walk(c);
   };
@@ -123,17 +126,20 @@ const fieldIds = (doc) => {
       if (!id) throw new Error(`no field ${name} on ${ownerId}`);
       return id;
     },
-    /** The id of the i-th entry's sub-field of a list field (e.g. ColorDrivers). */
-    listItemField: (ownerId, list, i, name) => map.get(ownerId).data[list].Data[i][name].ID,
   };
 };
 
+// Sources in the simple frame. The lookups fail when the frame changes shape.
 const frame = src.frame;
-const frameButton = slotNamed(frame, "d38f294f-19ed-49ed-93db-0c9af9185e85");
-const frameButtonText = frameButton.children()[0];
-const frameLayoutElement = slotNamed(frame, "Spacer");
-const frameVL = slotNamed(frame, "Vertical layout");
-const frameHL = slotNamed(frame, "Title layout");
+// The "Update" panel of the frame's NotConnectedVisual (its first Canvas).
+const updatePanel = slotNamed(frame, "UpdatePanel");
+const frameButton = slotNamed(frame, "Button", updatePanel);
+const frameButtonText = slotNamed(frame, "Text", frameButton);
+const frameVL = slotNamed(frame, "Vertical layout", updatePanel);
+const frameHL = slotNamed(frame, "Title layout", updatePanel);
+// Any LayoutElement will do: its values are reset to -1 (unset).
+const frameLayoutElement = frameHL.children().find((c) => c.name() === "Spacer");
+// The ProtoFlux that the frame's update button runs when pressed.
 const flux = slotNamed(frame, "Trigger.Button.Update");
 const fluxChild = (name) => flux.children().find((c) => c.name() === name);
 const fluxNamed = (pred) => flux.children().find(pred);
@@ -188,7 +194,7 @@ const label = () => {
  * with `argsJson` and then `Func.EmitInteractionEvent.Trigger` with the
  * function id (the output of `fnNode`) to the core's call slot.
  */
-const button = (u, parent, name, { labelText, argsJson, fnNodeId, callerOutputId, fluxParent }) => {
+const button = (u, parent, name, { labelText, argsJson, fnNodeId, fluxParent }) => {
   const slot = u.doc.addSlot(parent, name);
   const comps = u.copy(slot, frameButton, [
     indexOf(frameButton, /UIX\.Image/),
@@ -223,11 +229,9 @@ const button = (u, parent, name, { labelText, argsJson, fnNodeId, callerOutputId
   for (const n of ["Pressing", "Released", "HoverEnter", "HoverStay", "HoverLeave"]) u.set(events, n, null);
   u.set(setArgs, "Tag", S(setArgsTag.id));
   u.set(setArgs, "Value", S(args.id));
-  u.set(setArgs, "TargetHierarchy", S(callerOutputId));
-  u.set(setArgs, "Next", S(trigger.id));
+  u.set(setArgs, "Next", S(trigger.id)); // TargetHierarchy: see fixCaller
   u.set(trigger, "Tag", S(triggerTag.id));
   u.set(trigger, "Value", S(fnNodeId));
-  u.set(trigger, "TargetHierarchy", S(callerOutputId));
   u.set(trigger, "Next", null);
   return { slot, btn, text };
 };
@@ -249,14 +253,9 @@ const callNodes = (u) => {
 const buttonUnit = () => {
   const u = makeUnit("Check/Button");
   const { fluxRoot, caller, fn } = callNodes(u);
-  // The button is Main itself.
-  const tmp = u.doc.addSlot(u.ref, "tmp");
-  const b = button(u, tmp, "Button", { labelText: "", argsJson: "[]", fnNodeId: fn.id, callerOutputId: "", fluxParent: fluxRoot });
-  // Move the button's components into Main by re-parenting: simpler to make
-  // the button slot Main's only child that fills it.
-  u.doc.moveSlot(b.slot, u.main);
-  u.doc.removeSlot(tmp);
+  // Main holds the size (RectTransform, LayoutElement); the button fills it.
   u.copy(u.main, imageMain, [indexOf(imageMain, /RectTransform/)]);
+  const b = button(u, u.main, "Button", { labelText: "", argsJson: "[]", fnNodeId: fn.id, fluxParent: fluxRoot });
   layoutProps(u, u.main);
   u.prop("label", "string", (ids) => ids.field(b.text.id, "Content"));
   u.prop("textColor", "colorX", (ids) => ids.field(b.text.id, "Color"));
@@ -280,10 +279,17 @@ const choiceUnit = (code, choices) => {
   u.set(hl, "HorizontalAlign", S("Left"));
   u.set(hl, "VerticalAlign", S("Middle"));
   layoutProps(u, u.main);
-  choices.forEach(([labelText, argsJson], k) => {
-    button(u, u.main, `Choice ${k}`, { labelText, argsJson, fnNodeId: fn.id, callerOutputId: "", fluxParent: fluxRoot });
-  });
+  const buttons = choices.map(([labelText, argsJson], k) =>
+    button(u, u.main, `Choice ${k}`, { labelText, argsJson, fnNodeId: fn.id, fluxParent: fluxRoot }),
+  );
   u.prop("onSelect", "string", (ids) => ids.field(fn.id, "Value"));
+  // One color for every button: the first through DV/Props, the others
+  // through DynamicFields of the same name (they share the value).
+  buttons.forEach((b, k) => {
+    const target = (ids) => ids.field(b.btn.id, "BaseColor");
+    if (k === 0) u.prop("color", "colorX", target);
+    else u.syncedProp(b.slot, "color", "colorX", target);
+  });
   u.after((ids) => fixCaller(u, ids, caller));
   return u.finish();
 };
@@ -316,7 +322,7 @@ for (const [code, build] of Object.entries(units)) {
   fs.writeFileSync(path.join(dir, "ResFeedback.brson"), doc.writeBrson());
   fs.writeFileSync(
     path.join(dir, "ResFeedbackMeta.json"),
-    `${JSON.stringify({ id: "generated", creationTime: "2026-12-10T00:00:00Z" })}\n`,
+    `${JSON.stringify(META)}\n`,
   );
   console.log(code, doc.slotCount(), "slots", doc.componentCount(), "components");
 }

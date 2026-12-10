@@ -13,6 +13,7 @@ import {
 const detail = {
   code: "Check/NumberChoice",
   propsConfig: {
+    color: UnitProp.Color([0.25, 0.3, 0.4, 1]),
     onSelect: UnitProp.Function<[number]>(() => {}),
     preferredWidth: UnitProp.Float(-1),
     preferredHeight: UnitProp.Float(-1),
