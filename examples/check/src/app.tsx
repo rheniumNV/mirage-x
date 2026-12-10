@@ -66,8 +66,8 @@ export const App = () => {
 
       <Canvas size={[1600, 1200]}>
         {/*
-         * Only the backmost UIX element needs a material: PrimitiveImage's
-         * template has one, the generated Check templates have none.
+         * Only the backmost Image needs a material: PrimitiveImage's template
+         * has one, the generated Check templates' Images have none.
          */}
         <PrimitiveImage color={colors.background}>
           <VStack padding={20} spacing={12}>

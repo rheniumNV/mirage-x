@@ -327,9 +327,10 @@ const postProcess = (bytes, code) => {
   const doc = deserialize(zlib.brotliDecompressSync(bytes.subarray(9)), { promoteValues: false });
   const isRef = (v) => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 
-  // In UIX only the backmost element of a canvas needs a material. With the
-  // materials copied from the sources, overlapping elements Z-fight, so drop
-  // them (the app puts a PrimitiveImage, which has one, at the back).
+  // In UIX only the backmost Image of a canvas needs a material. With the
+  // materials copied from the sources, overlapping Images Z-fight, so drop
+  // them (the app puts a PrimitiveImage, which has one, at the back). Texts
+  // keep theirs: a Text needs its material.
   const typeName = (c) => doc.Types[Number(c.Type.value ?? c.Type)];
   const stripMaterials = (slot) => {
     for (const c of slot.Components.Data) {
@@ -338,7 +339,6 @@ const postProcess = (bytes, code) => {
         return c.Data[name];
       };
       if (/FrooxEngine\.UIX\.Image$/.test(typeName(c))) field("Material").Data = null;
-      if (/FrooxEngine\.UIX\.Text$/.test(typeName(c))) field("Materials").Data = [];
     }
     for (const child of slot.Children ?? []) stripMaterials(child);
   };
@@ -394,7 +394,7 @@ const postProcess = (bytes, code) => {
   walk(doc.Object);
   walk(doc.Assets);
 
-  // Drop every asset nothing refers to any more (now: the materials above).
+  // Drop every asset nothing refers to any more (now: the Images' materials).
   for (;;) {
     const used = new Set();
     // Every id-like string except the `ID`s that define something.
