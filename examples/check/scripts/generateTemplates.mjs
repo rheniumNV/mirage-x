@@ -11,7 +11,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { Document } from "@frdt/frdt";
-import { deserialize } from "bson";
+import { deserialize, serialize } from "bson";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "../../..");
@@ -313,13 +313,74 @@ const units = {
   "Check/TextChoice": () => choiceUnit("Check/TextChoice", ["Hello", "テスト", 'a "quote"'].map((t) => [t, JSON.stringify([t])])),
 };
 
+/**
+ * Fixes on the written file that frdt has no call for:
+ * - Every copy of a button brought its own assets (sprite, fonts, material).
+ *   Keep one of each identical asset and point the references at it.
+ * - `copyComponents` and `renumberIds` keep the legacy `*-ID` entries, so the
+ *   copies share them (and share them with the frame in the output). Give
+ *   each one its own value, in a range the saved files do not use.
+ */
+const postProcess = (bytes, code) => {
+  const header = bytes.subarray(0, 9);
+  const doc = deserialize(zlib.brotliDecompressSync(bytes.subarray(9)), { promoteValues: false });
+  const isRef = (v) => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
+
+  // Identical assets: same type and data once ids are left out and asset
+  // references are replaced by the signature of what they point at.
+  const assets = doc.Assets;
+  const byId = new Map(assets.map((a) => [a.Data.ID, a]));
+  const sigs = new Map();
+  const sig = (a) => {
+    if (!sigs.has(a.Data.ID)) {
+      const norm = (v, key) => {
+        if (key === "ID" || key === "persistent-ID" || (key && key.endsWith("-ID"))) return undefined;
+        if (isRef(v) && byId.has(v)) return `asset:${sig(byId.get(v))}`;
+        if (v && typeof v === "object" && !Array.isArray(v) && v._bsontype) return JSON.stringify(v);
+        if (Array.isArray(v)) return v.map((x) => norm(x));
+        if (v && typeof v === "object") return Object.fromEntries(Object.keys(v).sort().map((k) => [k, norm(v[k], k)]));
+        return v;
+      };
+      sigs.set(a.Data.ID, JSON.stringify([String(a.Type), norm(a.Data)]));
+    }
+    return sigs.get(a.Data.ID);
+  };
+  const kept = new Map(); // signature -> asset id
+  const replace = new Map(); // dropped asset id -> kept asset id
+  for (const a of assets) {
+    const s = sig(a);
+    if (kept.has(s)) replace.set(a.Data.ID, kept.get(s));
+    else kept.set(s, a.Data.ID);
+  }
+  doc.Assets = assets.filter((a) => !replace.has(a.Data.ID));
+
+  // Rewrite references and legacy ids everywhere.
+  let n = 0;
+  const prefix = (code.split("").reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 0xefff) + 0x1000;
+  const legacyId = () => `${prefix.toString(16)}${(n++).toString(16).padStart(4, "0")}-0000-0000-0000-000000000000`;
+  const walk = (o) => {
+    if (Array.isArray(o)) return o.forEach((x, i) => { if (isRef(x) && replace.has(x)) o[i] = replace.get(x); else walk(x); });
+    if (!o || typeof o !== "object" || o._bsontype) return;
+    for (const [k, v] of Object.entries(o)) {
+      if (k !== "persistent-ID" && k.endsWith("-ID") && typeof v === "string") o[k] = legacyId();
+      else if (isRef(v) && replace.has(v) && k !== "ID") o[k] = replace.get(v);
+      else walk(v);
+    }
+  };
+  walk(doc.Object);
+  walk(doc.Assets);
+  const out = Buffer.concat([header, zlib.brotliCompressSync(serialize(doc))]);
+  Document.open(out); // still a document frdt reads
+  return out;
+};
+
 for (const [code, build] of Object.entries(units)) {
   const doc = build();
   // Fixed ids, so running the script again gives the same files.
   doc.renumberIds(1);
   const dir = path.join(outRoot, code);
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, "ResFeedback.brson"), doc.writeBrson());
+  fs.writeFileSync(path.join(dir, "ResFeedback.brson"), postProcess(Buffer.from(doc.writeBrson()), code));
   fs.writeFileSync(
     path.join(dir, "ResFeedbackMeta.json"),
     `${JSON.stringify(META)}\n`,
