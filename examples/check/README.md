@@ -73,7 +73,7 @@ To touch up their look in Resonite, pull them in as in "Shaping Units in Resonit
 | `Check/NumberChoice` | A row of buttons 0, 0.25, 0.5, 0.75 and 1 | `onSelect` (the pressed button's number), layout props |
 | `Check/TextChoice` | A row of buttons "Hello", "テスト" and `a "quote"` | `onSelect` (the pressed button's text), layout props |
 
-- Layout props: `preferredWidth`, `preferredHeight`, `flexibleWidth`, `flexibleHeight` (LayoutElement's fields of the same names; `-1` leaves them unset) and `active` (the Active of `Main`).
+- Layout props: `preferredWidth`, `preferredHeight`, `flexibleWidth`, `flexibleHeight` (LayoutElement's fields of the same names; `-1` leaves them unset) and `active` (the Active of the unit's main slot, which is named after the unit: `VStack`, `Button` and so on).
 - `padding` reaches all four sides through four dynamic variables (DynamicField) of the same name.
 - In UIX, only the backmost Image of a canvas needs a material; the others can do without (when each has its own, overlapping Images Z-fight). Texts do need theirs. So the generated templates' Images have no material and their Texts keep one, and the main panel in `src/app.tsx` puts a `PrimitiveImage`, which has one, at the back.
 - Resonite's slider and text field are not used: there is no component to copy them from. Rows of buttons that send fixed values check the number and string arguments instead.
