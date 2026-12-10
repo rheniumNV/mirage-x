@@ -62,7 +62,9 @@ const makeUnit = (code) => {
   set(refVar, "VariableName", S("Static.Ref"));
   set(refVar, "Reference", S(ref.id()));
   copy(ref, slotNamed(src.text, "Ref"), [indexOf(slotNamed(src.text, "Ref"), /DynamicVariableSpace/)]);
-  const main = doc.addSlot(ref, "Main");
+  // The unit's visible root, named after the unit (as in the PrimitiveUix
+  // templates), so it is easy to tell apart in the Inspector.
+  const main = doc.addSlot(ref, code.split("/").pop());
 
   // DynamicField<T> templates from PrimitiveText's DV/Props, by type.
   const textProps = slotNamed(src.text, "DV/Props");
@@ -76,7 +78,7 @@ const makeUnit = (code) => {
   };
   /** Wiring done after the ids are known: [variable name, type, resolve target]. */
   const props = [];
-  const extraFields = []; // more DynamicFields with an existing name (in Main)
+  const extraFields = []; // more DynamicFields with an existing name (in the main slot)
   const after = []; // reference fixes that need field ids
 
   return {
@@ -253,9 +255,9 @@ const callNodes = (u) => {
 const buttonUnit = () => {
   const u = makeUnit("Check/Button");
   const { fluxRoot, caller, fn } = callNodes(u);
-  // Main holds the size (RectTransform, LayoutElement); the button fills it.
+  // The main slot holds the size (RectTransform, LayoutElement); Body fills it.
   u.copy(u.main, imageMain, [indexOf(imageMain, /RectTransform/)]);
-  const b = button(u, u.main, "Button", { labelText: "", argsJson: "[]", fnNodeId: fn.id, fluxParent: fluxRoot });
+  const b = button(u, u.main, "Body", { labelText: "", argsJson: "[]", fnNodeId: fn.id, fluxParent: fluxRoot });
   layoutProps(u, u.main);
   u.prop("label", "string", (ids) => ids.field(b.text.id, "Content"));
   u.prop("textColor", "colorX", (ids) => ids.field(b.text.id, "Color"));

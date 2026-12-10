@@ -73,7 +73,7 @@ Resonite で見た目を手直ししたいときは、ルートの README の「
 | `Check/NumberChoice` | 0・0.25・0.5・0.75・1 のボタンの列 | `onSelect`（押したボタンの数値 1 つ）、レイアウト共通 |
 | `Check/TextChoice` | 「Hello」「テスト」「a "quote"」のボタンの列 | `onSelect`（押したボタンの文字列 1 つ）、レイアウト共通 |
 
-- レイアウト共通の props：`preferredWidth`・`preferredHeight`・`flexibleWidth`・`flexibleHeight`（LayoutElement の同名のフィールド。`-1` は指定なし）と、`active`（`Main` の Active）。
+- レイアウト共通の props：`preferredWidth`・`preferredHeight`・`flexibleWidth`・`flexibleHeight`（LayoutElement の同名のフィールド。`-1` は指定なし）と、`active`（Unit のメインのスロットの Active。スロットの名前は `VStack`・`Button` など Unit の名前です）。
 - `padding` は、同じ名前の動的変数（DynamicField）を 4 つ置いて、上下左右に配っています。
 - UIX では、マテリアルが必要な Image はキャンバスの最背面のものだけで、ほかの Image はなくてかまいません（それぞれが持つと、重なった Image どうしが Z ファイトします）。Text にはマテリアルが必要です。そのため、生成したテンプレートの Image はマテリアルを持たず、Text はマテリアルを残しています。`src/app.tsx` のメインのパネルでは、マテリアルを持つ `PrimitiveImage` を最背面に置いています。
 - Resonite のスライダーとテキスト入力は、手本になるコンポーネントが手元にないため使っていません。数値と文字列の引数は、決まった値を送るボタンの列で確認します。
