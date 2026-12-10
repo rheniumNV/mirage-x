@@ -78,7 +78,7 @@ const makeUnit = (code) => {
   };
   /** Wiring done after the ids are known: [variable name, type, resolve target]. */
   const props = [];
-  const extraFields = []; // more DynamicFields with an existing name (in Main)
+  const extraFields = []; // more DynamicFields with an existing name (in the main slot)
   const after = []; // reference fixes that need field ids
 
   return {
@@ -255,7 +255,7 @@ const callNodes = (u) => {
 const buttonUnit = () => {
   const u = makeUnit("Check/Button");
   const { fluxRoot, caller, fn } = callNodes(u);
-  // Main holds the size (RectTransform, LayoutElement); the button fills it.
+  // The main slot holds the size (RectTransform, LayoutElement); Body fills it.
   u.copy(u.main, imageMain, [indexOf(imageMain, /RectTransform/)]);
   const b = button(u, u.main, "Body", { labelText: "", argsJson: "[]", fnNodeId: fn.id, fluxParent: fluxRoot });
   layoutProps(u, u.main);
