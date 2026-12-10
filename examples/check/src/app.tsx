@@ -66,8 +66,8 @@ export const App = () => {
 
       <Canvas size={[1600, 1200]}>
         {/*
-         * The backmost element carries the material (PrimitiveImage's
-         * template has one); the Check units on top draw without their own.
+         * Only the backmost UIX element needs a material: PrimitiveImage's
+         * template has one, the generated Check templates have none.
          */}
         <PrimitiveImage color={colors.background}>
           <VStack padding={20} spacing={12}>
