@@ -8,7 +8,7 @@ import {
 
 /**
  * A text (Text + LayoutElement).
- * Its template is made in Resonite (see the example's README).
+ * Its template is generated (see the example's README).
  */
 const detail = {
   code: "Check/Label",

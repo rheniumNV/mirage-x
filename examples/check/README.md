@@ -10,12 +10,10 @@ The panel has four pages. Each row shows, from left to right, its number and top
 | --- | --- |
 | 1 Display | String, color, number, enum and boolean props; nesting |
 | 2 Updates | Updates on timers, mount and unmount, a growing list, a prop set back to `undefined`, Suspense, vector props (turning, moving, resizing) |
-| 3 Interaction | Button, enabled/disabled, swapping the handler, an async handler, slider (number argument), text field (string argument), a handler that throws, `useBoundCallback` |
+| 3 Interaction | Button, enabled/disabled, swapping the handler, an async handler, a number argument, a string argument, a handler that throws, `useBoundCallback` |
 | 4 Other | The connected user and connection id, language, authentication and `clearAuth`, `useLogger` / `LogContext`, Slot references |
 
-The pages need the templates of `Check/VStack`, `HStack`, `Label` and `Button` (the page buttons at the top); page 3 also needs `Check/Slider` and `TextField` (see [Making the templates](#making-the-templates-once)).
-
-The blue bar above the canvas (the status bar) and the panel of check 2-7 use only the PrimitiveUix units, whose templates ship with the example. Even before the `Check/*` units have templates, a status bar clock that goes up every second shows that the server is connected and updates arrive.
+The blue bar above the canvas (the status bar) and the panel of check 2-7 use only the PrimitiveUix units. If the status bar's clock goes up every second, the server is connected and updates arrive.
 
 ## Run it
 
@@ -55,44 +53,38 @@ Write down the number of any row that does not behave as described.
 
 The order of sibling units (reordering with keys, inserting in the middle) is not synced by MirageX yet, so it is not checked (#89).
 
-## Making the templates (once)
+## Templates
 
-The six `Check/*` units have no template (`ResFeedback.brson`) yet. A unit without one is empty and shows nothing. Make them in Resonite and pull them in with feedback, as in "Shaping Units in Resonite (feedback)" in the root README:
+The templates (`ResFeedback.brson`) of the six `Check/*` units are not made in Resonite: a script makes them. It copies components from the simple frame bundled with `@mirage-x/mirror` (its button, layouts and the ProtoFlux a button press runs) and from the PrimitiveUix feedback, and wires them to the units' props. To make them again (every run gives the same files):
 
-1. Spawn `output.brson` and build each unit's template under its `Main` slot. For each value prop, point the `Props.<name>` field in `DV/Props` at the field it should drive.
-2. Save the object into a public inventory folder, put `FEEDBACK_LINK=resrec:///...` in `.env`, and run:
+```bash
+pnpm --filter @mirage-x/example-check generate:templates
+pnpm --filter @mirage-x/example-check build:mirror
+```
 
-   ```bash
-   pnpm --filter @mirage-x/example-check feedback:unit -- "Check/.+"
-   pnpm --filter @mirage-x/example-check build:mirror
-   ```
+To touch up their look in Resonite, pull them in as in "Shaping Units in Resonite (feedback)" in the root README (`feedback:unit -- "Check/.+"`). What you pull in replaces the generated files.
 
-3. Commit the new `src/unit/Check/*/ResFeedback.brson` (and `ResFeedbackMeta.json`).
-
-### The units
-
-| Unit | Build | Props |
+| Unit | Contents | Props |
 | --- | --- | --- |
-| `Check/VStack` | VerticalLayout, a background Image, LayoutElement | `color` (the Image's tint, transparent by default), `spacing`, `padding`, `forceExpandWidth` (default true) / `forceExpandHeight` (default false), layout props |
+| `Check/VStack` | VerticalLayout, a background Image, LayoutElement | `color` (the Image's tint, transparent by default), `spacing`, `padding` (all four sides), `forceExpandWidth` (default true) / `forceExpandHeight` (default false), layout props |
 | `Check/HStack` | HorizontalLayout, a background Image, LayoutElement | Same as VStack, but by default `forceExpandWidth` is false and `forceExpandHeight` true |
 | `Check/Label` | Text, LayoutElement | `content`, `size`, `color`, `horizontalAlign`, `verticalAlign`, layout props |
-| `Check/Button` | Button with a background Image, a Text child, LayoutElement | `label`, `color` (background), `textColor`, `enabled`, `onPress`, layout props |
-| `Check/Slider` | Slider from 0 to 1, LayoutElement | `value` (initial position), `onChange`, layout props |
-| `Check/TextField` | TextField, LayoutElement | `placeholder`, `onSubmit`, layout props |
+| `Check/Button` | Button (a background Image and a Text) | `label`, `color` (the Button's BaseColor), `textColor`, `enabled` (the Button's Enabled), `onPress` (no arguments), layout props |
+| `Check/NumberChoice` | A row of buttons 0, 0.25, 0.5, 0.75 and 1 | `onSelect` (the pressed button's number), layout props |
+| `Check/TextChoice` | A row of buttons "Hello", "テスト" and `a "quote"` | `onSelect` (the pressed button's text), layout props |
 
-- Layout props: `preferredWidth`, `preferredHeight`, `flexibleWidth`, `flexibleHeight` (LayoutElement's fields of the same names; `-1` leaves them unset) and `active` (the Active of the unit's root Slot).
-- `padding` is for all four padding fields. Spread the one value to the four, with ValueCopy for example.
-- `Check/Button`'s `color`: a Button normally drives its Image's tint through a ColorDriver. Point `Props.color` at the ColorDriver's normal color (NormalColor), not at the Image's Tint, or remove the ColorDriver. Point `enabled` at the Button component's Enabled (check 3-2; the server still accepts calls of a disabled button, so stopping the presses is the template's job).
-- `Check/Slider`'s `value`: driving the Slider's value from `Props.value` stops the user from moving it. Write it once, as the start position. Calling `onChange` when the user lets go, or throttled, instead of on every frame of a drag, keeps the requests to the server down.
+- Layout props: `preferredWidth`, `preferredHeight`, `flexibleWidth`, `flexibleHeight` (LayoutElement's fields of the same names; `-1` leaves them unset) and `active` (the Active of `Main`).
+- `padding` reaches all four sides through four dynamic variables (DynamicField) of the same name.
+- Resonite's slider and text field are not used: there is no component to copy them from. Rows of buttons that send fixed values check the number and string arguments instead.
 
 ### Calling a Function prop
 
-For a Function prop (`onPress`, `onChange`, `onSubmit`), `Props.<name>` in `DV/Props` holds the function's id (a string). To call it, use the bundled core's `Func.EmitInteractionEvent`:
+For a Function prop (`onPress`, `onSelect`), `Props.<name>` in `DV/Props` holds the function's id (a string). When a button is pressed, the generated templates call it like this (from ProtoFlux's ButtonEvents):
 
 1. Read the Slot for calls from the dynamic variable `AppRoot/Static.System.Func.EmitInteractionEvent` (a Slot). Keep the `AppRoot/` prefix: each unit's root has its own dynamic variable space (`DV/Props` is in it), and a bare name binds to that nearest space.
-2. Send that Slot the dynamic impulse with a string value `Func.EmitInteractionEvent.SetArgs`, with the arguments as a JSON array: `[]` for `onPress`, the value for `onChange` (e.g. `[0.25]`), the text for `onSubmit` (e.g. `["abc"]`; escape `"` and `\`).
+2. Send that Slot the dynamic impulse with a string value `Func.EmitInteractionEvent.SetArgs`, with the arguments as a JSON array (`[]`, `[0.25]`, `["テスト"]` and so on).
 3. Then send the same Slot the dynamic impulse with a string value `Func.EmitInteractionEvent.Trigger`, with the value of `Props.<name>` (the function's id).
 
-The core adds the connection id, the user id and the language and posts it to the server's `/events`. The arguments must be a JSON array (anything else is refused with 400 or fails with an error in the server's log), so pass `[]` with `SetArgs` even when there are no arguments.
+The core adds the connection id, the user id and the language and posts it to the server's `/events`. The arguments must be a JSON array (anything else is refused with 400 or fails with an error in the server's log).
 
 The `PrimitiveUix/*` and `Demo/*` templates are the same as in `examples/basic`.

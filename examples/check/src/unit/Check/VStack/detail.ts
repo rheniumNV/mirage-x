@@ -8,7 +8,7 @@ import {
 
 /**
  * A vertical layout (VerticalLayout + Image for the background + LayoutElement).
- * Its template is made in Resonite (see the example's README).
+ * Its template is generated (see the example's README).
  */
 const detail = {
   code: "Check/VStack",

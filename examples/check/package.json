@@ -10,7 +10,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "feedback:fetch": "tsx --env-file=.env src/dev/resFeedback/fetch.ts",
     "feedback:attachUnit": "tsx src/dev/resFeedback/attachUnit.ts",
-    "feedback:unit": "tsx --env-file=.env src/dev/resFeedback/feedbackUnit.ts"
+    "feedback:unit": "tsx --env-file=.env src/dev/resFeedback/feedbackUnit.ts",
+    "generate:templates": "node scripts/generateTemplates.mjs"
   },
   "dependencies": {
     "@frdt/frdt": "^0.5.1",
@@ -26,6 +27,7 @@
     "@types/node": "^22.15.21",
     "@types/react": "^19.3.3",
     "@types/ws": "^8.5.10",
+    "bson": "^6.10.4",
     "tsx": "^4.19.4",
     "typescript": "^5.8.3"
   }

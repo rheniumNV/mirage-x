@@ -1,0 +1,322 @@
+// Generates the templates (ResFeedback.brson) of the Check/* units, instead
+// of making them in Resonite. It copies components from MirageX's bundled
+// simple frame (its button, layouts and the ProtoFlux that a button press
+// runs) and from the PrimitiveUix feedback, and wires them to the units'
+// props. Run it from examples/check: `pnpm generate:templates`.
+//
+// frdt has no call for a field's id (which a DynamicField's TargetField
+// names), so the ids are read from the written BSON.
+import fs from "node:fs";
+import path from "node:path";
+import zlib from "node:zlib";
+import { fileURLToPath } from "node:url";
+import { Document } from "@frdt/frdt";
+import { deserialize } from "bson";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const repo = path.resolve(here, "../../..");
+const outRoot = path.resolve(here, "../src/unit");
+/** A .brson is a 9-byte header and Brotli-compressed BSON. */
+const readRaw = (buf) => ({ doc: deserialize(zlib.brotliDecompressSync(buf.subarray(9))) });
+const open = (p) => Document.open(fs.readFileSync(path.join(repo, p)));
+const src = {
+  text: open("examples/basic/src/unit/PrimitiveUix/PrimitiveText/ResFeedback.brson"),
+  image: open("examples/basic/src/unit/PrimitiveUix/PrimitiveImage/ResFeedback.brson"),
+  frame: open("packages/mirror/assets/frame/simpleFrame/ResFeedback.brson"),
+  core: open("packages/mirror/assets/core/ResFeedback.brson"),
+};
+
+const S = (value) => ({ kind: "string", value });
+const F = (value) => ({ kind: "float", value });
+const B = (value) => ({ kind: "bool", value });
+
+const slotNamed = (doc, name) => {
+  const s = doc.root().subtree().find((x) => x.name() === name || x.id() === name);
+  if (!s) throw new Error(`no slot ${name}`);
+  return s;
+};
+const indexOf = (slot, re, nth = 0) => {
+  const hits = slot.components().map((c, i) => [c, i]).filter(([c]) => re.test(c.typeName));
+  if (!hits[nth]) throw new Error(`no ${re} on ${slot.name()}`);
+  return hits[nth][1];
+};
+
+/** A unit under construction: the frdt document plus helpers. */
+const makeUnit = (code) => {
+  const doc = Document.empty(code, src.core.versionNumber(), src.core.featureFlags());
+  const copy = (dst, srcSlot, indices) => {
+    const r = doc.copyComponents(dst, srcSlot, indices);
+    return r.indices.map((index, k) => ({ slot: dst, index, id: r.ids[k] }));
+  };
+  const set = (c, field, value) => c.slot.setComponentValue(c.index, field, value);
+
+  const textRoot = src.text.root();
+  const root = doc.root();
+  copy(root, textRoot, [indexOf(textRoot, /DynamicVariableSpace/)]);
+  const dv = doc.addSlot(root, "DV");
+  const ref = doc.addSlot(root, "Ref");
+  const [refVar] = copy(dv, slotNamed(src.text, "DV"), [0]);
+  set(refVar, "VariableName", S("Static.Ref"));
+  set(refVar, "Reference", S(ref.id()));
+  copy(ref, slotNamed(src.text, "Ref"), [indexOf(slotNamed(src.text, "Ref"), /DynamicVariableSpace/)]);
+  const main = doc.addSlot(ref, "Main");
+
+  // DynamicField<T> templates from PrimitiveText's DV/Props, by type.
+  const textProps = slotNamed(src.text, "DV/Props");
+  const fieldType = {
+    string: /DynamicField<string>/,
+    float: /DynamicField<float>/,
+    colorX: /DynamicField<colorX>/,
+    bool: /DynamicField<bool>/,
+    TextHorizontalAlignment: /TextHorizontalAlignment/,
+    TextVerticalAlignment: /TextVerticalAlignment/,
+  };
+  /** Wiring done after the ids are known: [variable name, type, resolve target]. */
+  const props = [];
+  const extraFields = []; // more DynamicFields with an existing name (in Main)
+  const after = []; // reference fixes that need field ids
+
+  return {
+    doc, root, ref, main, copy, set,
+    prop: (name, type, target) => props.push({ name, type, target }),
+    /** Another DynamicField with the same name, kept in the template. */
+    syncedProp: (slot, name, type, target) => extraFields.push({ slot, name, type, target }),
+    after: (fn) => after.push(fn),
+    finish: () => {
+      const dvStatic = doc.addSlot(ref, "DV/Static");
+      const statics = copy(dvStatic, slotNamed(src.text, "DV/Static"), [0, 1, 2]);
+      const pairs = [["Static.Root", ref.id()], ["Static.Main", main.id()], ["Static.ChildrenParent", main.id()]];
+      pairs.forEach(([n, id], k) => { set(statics[k], "VariableName", S(n)); set(statics[k], "Reference", S(id)); });
+      const dvProps = doc.addSlot(ref, "DV/Props");
+      const made = props.map((p) => ({ ...p, c: copy(dvProps, textProps, [indexOf(textProps, fieldType[p.type])])[0] }));
+      const madeExtra = extraFields.map((p) => ({ ...p, c: copy(p.slot, textProps, [indexOf(textProps, fieldType[p.type])])[0] }));
+      // Field ids are not in frdt's API: read them from the written BSON.
+      const ids = fieldIds(doc);
+      for (const p of [...made, ...madeExtra]) {
+        set(p.c, "VariableName", S(`Props.${p.name}`));
+        set(p.c, "TargetField", S(p.target(ids)));
+      }
+      for (const fn of after) fn(ids);
+      return doc;
+    },
+  };
+};
+
+/** `{ field(ownerId, name) }`: the id of a component's or slot's field. */
+const fieldIds = (doc) => {
+  const { doc: raw } = readRaw(Buffer.from(doc.writeBrson()));
+  const map = new Map();
+  const add = (ownerId, data) => {
+    const fields = {};
+    for (const [k, v] of Object.entries(data)) if (v && typeof v === "object" && "ID" in v) fields[k] = v.ID;
+    map.set(ownerId, { fields, data });
+  };
+  const walk = (s) => {
+    add(s.ID, s);
+    for (const c of s.Components.Data) add(c.Data.ID, c.Data);
+    for (const c of s.Children ?? []) walk(c);
+  };
+  walk(raw.Object);
+  return {
+    field: (ownerId, name) => {
+      const id = map.get(ownerId)?.fields[name];
+      if (!id) throw new Error(`no field ${name} on ${ownerId}`);
+      return id;
+    },
+    /** The id of the i-th entry's sub-field of a list field (e.g. ColorDrivers). */
+    listItemField: (ownerId, list, i, name) => map.get(ownerId).data[list].Data[i][name].ID,
+  };
+};
+
+const frame = src.frame;
+const frameButton = slotNamed(frame, "d38f294f-19ed-49ed-93db-0c9af9185e85");
+const frameButtonText = frameButton.children()[0];
+const frameLayoutElement = slotNamed(frame, "Spacer");
+const frameVL = slotNamed(frame, "Vertical layout");
+const frameHL = slotNamed(frame, "Title layout");
+const flux = slotNamed(frame, "Trigger.Button.Update");
+const fluxChild = (name) => flux.children().find((c) => c.name() === name);
+const fluxNamed = (pred) => flux.children().find(pred);
+const imageMain = slotNamed(src.image, "PrimitiveImage");
+const textMain = slotNamed(src.text, "PrimitiveText");
+
+/** RectTransform + LayoutElement, with the layout props and `active`. */
+const layoutProps = (u, slot) => {
+  const [le] = u.copy(slot, frameLayoutElement, [indexOf(frameLayoutElement, /LayoutElement/)]);
+  for (const f of ["MinWidth", "MinHeight", "PreferredWidth", "PreferredHeight", "FlexibleWidth", "FlexibleHeight"]) u.set(le, f, F(-1));
+  u.prop("preferredWidth", "float", (ids) => ids.field(le.id, "PreferredWidth"));
+  u.prop("preferredHeight", "float", (ids) => ids.field(le.id, "PreferredHeight"));
+  u.prop("flexibleWidth", "float", (ids) => ids.field(le.id, "FlexibleWidth"));
+  u.prop("flexibleHeight", "float", (ids) => ids.field(le.id, "FlexibleHeight"));
+  u.prop("active", "bool", (ids) => ids.field(slot.id(), "Active"));
+  return le;
+};
+
+const stack = (code, vertical) => {
+  const u = makeUnit(code);
+  const [image] = u.copy(u.main, imageMain, [indexOf(imageMain, /UIX\.Image/), indexOf(imageMain, /RectTransform/)]);
+  const layoutSrc = vertical ? frameVL : frameHL;
+  const [layout] = u.copy(u.main, layoutSrc, [indexOf(layoutSrc, vertical ? /VerticalLayout/ : /HorizontalLayout/)]);
+  u.set(layout, "HorizontalAlign", S("Left"));
+  u.set(layout, "VerticalAlign", S(vertical ? "Top" : "Middle"));
+  layoutProps(u, u.main);
+  u.prop("color", "colorX", (ids) => ids.field(image.id, "Tint"));
+  u.prop("spacing", "float", (ids) => ids.field(layout.id, "Spacing"));
+  u.prop("padding", "float", (ids) => ids.field(layout.id, "PaddingTop"));
+  for (const side of ["PaddingRight", "PaddingBottom", "PaddingLeft"]) {
+    u.syncedProp(u.main, "padding", "float", (ids) => ids.field(layout.id, side));
+  }
+  u.prop("forceExpandWidth", "bool", (ids) => ids.field(layout.id, "ForceExpandWidth"));
+  u.prop("forceExpandHeight", "bool", (ids) => ids.field(layout.id, "ForceExpandHeight"));
+  return u.finish();
+};
+
+const label = () => {
+  const u = makeUnit("Check/Label");
+  const [text] = u.copy(u.main, textMain, [indexOf(textMain, /UIX\.Text/), indexOf(textMain, /RectTransform/)]);
+  layoutProps(u, u.main);
+  u.prop("content", "string", (ids) => ids.field(text.id, "Content"));
+  u.prop("size", "float", (ids) => ids.field(text.id, "Size"));
+  u.prop("color", "colorX", (ids) => ids.field(text.id, "Color"));
+  u.prop("horizontalAlign", "TextHorizontalAlignment", (ids) => ids.field(text.id, "HorizontalAlign"));
+  u.prop("verticalAlign", "TextVerticalAlignment", (ids) => ids.field(text.id, "VerticalAlign"));
+  return u.finish();
+};
+
+/**
+ * A button that, when pressed, sends `Func.EmitInteractionEvent.SetArgs`
+ * with `argsJson` and then `Func.EmitInteractionEvent.Trigger` with the
+ * function id (the output of `fnNode`) to the core's call slot.
+ */
+const button = (u, parent, name, { labelText, argsJson, fnNodeId, callerOutputId, fluxParent }) => {
+  const slot = u.doc.addSlot(parent, name);
+  const comps = u.copy(slot, frameButton, [
+    indexOf(frameButton, /UIX\.Image/),
+    indexOf(frameButton, /RectTransform/),
+    indexOf(frameButton, /UIX\.Button/),
+    indexOf(frameButton, /SmoothValue/),
+    indexOf(frameButton, /HorizontalLayout/),
+  ]);
+  const [, , btn, , hl] = comps;
+  for (const f of ["PaddingTop", "PaddingRight", "PaddingBottom", "PaddingLeft"]) u.set(hl, f, F(4));
+  const textSlot = u.doc.addSlot(slot, "Text");
+  const [text] = u.copy(textSlot, frameButtonText, [indexOf(frameButtonText, /UIX\.Text/), indexOf(frameButtonText, /RectTransform/)]);
+  u.set(text, "Content", S(labelText));
+
+  const f = u.doc.addSlot(fluxParent, `${name} Flux`);
+  const node = (label, srcSlot) => {
+    const s = u.doc.addSlot(f, label);
+    return u.copy(s, srcSlot, srcSlot.components().map((_, i) => i));
+  };
+  const [events, globalRef] = node("Button Events", fluxChild("Button Events"));
+  const triggerSrc = fluxNamed((c) => c.components().some((x) => /DynamicImpulseTriggerWithObject/.test(x.typeName)));
+  const voiSrc = fluxNamed((c) => c.components().some((x) => /ValueObjectInput/.test(x.typeName)));
+  const voi = (label, value) => { const [c] = node(label, voiSrc); u.set(c, "Value", S(value)); return c; };
+  const [setArgs] = node("SetArgs", triggerSrc);
+  const [trigger] = node("Trigger", triggerSrc);
+  const setArgsTag = voi("SetArgs Tag", "Func.EmitInteractionEvent.SetArgs");
+  const triggerTag = voi("Trigger Tag", "Func.EmitInteractionEvent.Trigger");
+  const args = voi("Args", argsJson);
+
+  u.set(globalRef, "Reference", S(btn.id));
+  u.set(events, "Pressed", S(setArgs.id));
+  for (const n of ["Pressing", "Released", "HoverEnter", "HoverStay", "HoverLeave"]) u.set(events, n, null);
+  u.set(setArgs, "Tag", S(setArgsTag.id));
+  u.set(setArgs, "Value", S(args.id));
+  u.set(setArgs, "TargetHierarchy", S(callerOutputId));
+  u.set(setArgs, "Next", S(trigger.id));
+  u.set(trigger, "Tag", S(triggerTag.id));
+  u.set(trigger, "Value", S(fnNodeId));
+  u.set(trigger, "TargetHierarchy", S(callerOutputId));
+  u.set(trigger, "Next", null);
+  return { slot, btn, text };
+};
+
+/** The nodes shared by a unit's buttons: the call slot and the function id. */
+const callNodes = (u) => {
+  const fluxRoot = u.doc.addSlot(u.ref, "Flux");
+  const callerSlot = u.doc.addSlot(fluxRoot, "Call Slot");
+  const dvInput = fluxNamed((c) => c.name() === "DynamicVariableObjectInput`1");
+  const [caller, varName] = u.copy(callerSlot, dvInput, dvInput.components().map((_, i) => i));
+  u.set(varName, "Value", S("AppRoot/Static.System.Func.EmitInteractionEvent"));
+  const fnSlot = u.doc.addSlot(fluxRoot, "Function Id");
+  const voiSrc = fluxNamed((c) => c.components().some((x) => /ValueObjectInput/.test(x.typeName)));
+  const [fn] = u.copy(fnSlot, voiSrc, [0]);
+  u.set(fn, "Value", S(""));
+  return { fluxRoot, caller, fn };
+};
+
+const buttonUnit = () => {
+  const u = makeUnit("Check/Button");
+  const { fluxRoot, caller, fn } = callNodes(u);
+  // The button is Main itself.
+  const tmp = u.doc.addSlot(u.ref, "tmp");
+  const b = button(u, tmp, "Button", { labelText: "", argsJson: "[]", fnNodeId: fn.id, callerOutputId: "", fluxParent: fluxRoot });
+  // Move the button's components into Main by re-parenting: simpler to make
+  // the button slot Main's only child that fills it.
+  u.doc.moveSlot(b.slot, u.main);
+  u.doc.removeSlot(tmp);
+  u.copy(u.main, imageMain, [indexOf(imageMain, /RectTransform/)]);
+  layoutProps(u, u.main);
+  u.prop("label", "string", (ids) => ids.field(b.text.id, "Content"));
+  u.prop("textColor", "colorX", (ids) => ids.field(b.text.id, "Color"));
+  u.prop("color", "colorX", (ids) => ids.field(b.btn.id, "BaseColor"));
+  u.prop("enabled", "bool", (ids) => ids.field(b.btn.id, "Enabled"));
+  u.prop("onPress", "string", (ids) => ids.field(fn.id, "Value"));
+  u.after((ids) => fixCaller(u, ids, caller));
+  return u.finish();
+};
+
+/** A row of buttons; each calls the function with its own constant argument. */
+const choiceUnit = (code, choices) => {
+  const u = makeUnit(code);
+  const { fluxRoot, caller, fn } = callNodes(u);
+  u.copy(u.main, imageMain, [indexOf(imageMain, /RectTransform/)]);
+  const [hl] = u.copy(u.main, frameHL, [indexOf(frameHL, /HorizontalLayout/)]);
+  for (const f of ["PaddingTop", "PaddingRight", "PaddingBottom", "PaddingLeft"]) u.set(hl, f, F(0));
+  u.set(hl, "Spacing", F(8));
+  u.set(hl, "ForceExpandWidth", B(true));
+  u.set(hl, "ForceExpandHeight", B(true));
+  u.set(hl, "HorizontalAlign", S("Left"));
+  u.set(hl, "VerticalAlign", S("Middle"));
+  layoutProps(u, u.main);
+  choices.forEach(([labelText, argsJson], k) => {
+    button(u, u.main, `Choice ${k}`, { labelText, argsJson, fnNodeId: fn.id, callerOutputId: "", fluxParent: fluxRoot });
+  });
+  u.prop("onSelect", "string", (ids) => ids.field(fn.id, "Value"));
+  u.after((ids) => fixCaller(u, ids, caller));
+  return u.finish();
+};
+
+/** Point every trigger's TargetHierarchy at the call slot node's output. */
+const fixCaller = (u, ids, caller) => {
+  const out = ids.field(caller.id, "Value");
+  for (const s of u.ref.subtree()) {
+    s.components().forEach((c, i) => {
+      if (/DynamicImpulseTriggerWithObject/.test(c.typeName)) s.setComponentValue(i, "TargetHierarchy", S(out));
+    });
+  }
+};
+
+const units = {
+  "Check/VStack": () => stack("Check/VStack", true),
+  "Check/HStack": () => stack("Check/HStack", false),
+  "Check/Label": label,
+  "Check/Button": buttonUnit,
+  "Check/NumberChoice": () => choiceUnit("Check/NumberChoice", [0, 0.25, 0.5, 0.75, 1].map((n) => [String(n), JSON.stringify([n])])),
+  "Check/TextChoice": () => choiceUnit("Check/TextChoice", ["Hello", "テスト", 'a "quote"'].map((t) => [t, JSON.stringify([t])])),
+};
+
+for (const [code, build] of Object.entries(units)) {
+  const doc = build();
+  // Fixed ids, so running the script again gives the same files.
+  doc.renumberIds(1);
+  const dir = path.join(outRoot, code);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "ResFeedback.brson"), doc.writeBrson());
+  fs.writeFileSync(
+    path.join(dir, "ResFeedbackMeta.json"),
+    `${JSON.stringify({ id: "generated", creationTime: "2026-12-10T00:00:00Z" })}\n`,
+  );
+  console.log(code, doc.slotCount(), "slots", doc.componentCount(), "components");
+}

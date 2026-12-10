@@ -68,7 +68,7 @@ const SuspenseCheck = () => {
 /**
  * For check 2-7: a small panel right of the main one that turns (FloatQ),
  * moves up and down (Float3) and changes its width (Float2). It uses only the
- * PrimitiveUix units, whose templates ship with the example.
+ * PrimitiveUix units (templates made in Resonite).
  */
 export const MovingPanel = () => {
   const step = useTick(100);

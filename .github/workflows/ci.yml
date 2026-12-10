@@ -54,7 +54,6 @@ jobs:
       - name: Build example mirror (output.brson)
         run: pnpm --filter @mirage-x/example-basic build:mirror
 
-      # No baseline: its Check units' templates are still to be made.
       - name: Build the check example's mirror
         run: pnpm --filter @mirage-x/example-check build:mirror
 
