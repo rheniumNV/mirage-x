@@ -7,11 +7,11 @@ import { mirror as VStack } from "./Check/VStack/mirror.js";
 import { mirror as HStack } from "./Check/HStack/mirror.js";
 import { mirror as Label } from "./Check/Label/mirror.js";
 import { mirror as Button } from "./Check/Button/mirror.js";
-import { mirror as Slider } from "./Check/Slider/mirror.js";
-import { mirror as TextField } from "./Check/TextField/mirror.js";
+import { mirror as NumberChoice } from "./Check/NumberChoice/mirror.js";
+import { mirror as TextChoice } from "./Check/TextChoice/mirror.js";
 
 export const units = {
   PrimitiveUix: { Canvas, PrimitiveImage, PrimitiveText },
   Demo: { SlotHost, SlotTarget },
-  Check: { VStack, HStack, Label, Button, Slider, TextField },
+  Check: { VStack, HStack, Label, Button, NumberChoice, TextChoice },
 };

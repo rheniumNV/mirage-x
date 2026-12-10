@@ -2,7 +2,14 @@ import { useBoundCallback } from "@mirage-x/server";
 import type { FunctionEnv } from "@mirage-x/core";
 import { useCallback, useState } from "react";
 
-import { Button, HStack, Label, Slider, TextField, VStack } from "../unit/main.js";
+import {
+  Button,
+  HStack,
+  Label,
+  NumberChoice,
+  TextChoice,
+  VStack,
+} from "../unit/main.js";
 import { CheckRow, Swatch, Text, colors, sleep, useT } from "../ui.js";
 
 const PressCount = () => {
@@ -51,6 +58,7 @@ const EnabledToggle = () => {
         label={enabled ? t("有効：押せる", "Enabled: press") : t("無効", "Disabled")}
         enabled={enabled}
         color={enabled ? colors.accent : colors.box}
+        textColor={enabled ? colors.text : colors.muted}
         preferredWidth={240}
         onPress={() => setCount((c) => c + 1)}
       />
@@ -117,40 +125,36 @@ const AsyncHandler = () => {
   );
 };
 
-const SliderCheck = () => {
+const NumberCheck = () => {
   const t = useT();
-  const [value, setValue] = useState(0.5);
-  const width = 360;
+  const [value, setValue] = useState<number>();
+  const width = 260;
   return (
     <CheckRow
       id="3-5"
-      title={t("スライダー（数値の引数）", "Slider (number argument)")}
-      expect={t("動かすと数値と青いバーの長さが追従する", "Moving it updates the number and the blue bar")}
+      title={t("数値の引数", "Number argument")}
+      expect={t("押した数値が出て、青いバーがその割合だけ伸びる", "Shows the number pressed; the blue bar fills that fraction")}
     >
-      <Slider value={0.5} preferredWidth={320} onChange={(_env, v) => setValue(v)} />
-      <Label content={value.toFixed(2)} size={32} preferredWidth={100} />
+      <NumberChoice preferredWidth={320} onSelect={(_env, v) => setValue(v)} />
+      <Label content={value === undefined ? "—" : String(value)} size={32} preferredWidth={80} />
       <HStack color={colors.box} preferredWidth={width} padding={0}>
-        <Swatch color={colors.blue} width={Math.round(width * Math.min(Math.max(value, 0), 1))} />
+        <Swatch color={colors.blue} width={Math.round(width * Math.min(Math.max(value ?? 0, 0), 1))} />
       </HStack>
     </CheckRow>
   );
 };
 
-const TextFieldCheck = () => {
+const TextCheck = () => {
   const t = useT();
   const [text, setText] = useState<string>();
   return (
     <CheckRow
       id="3-6"
-      title={t("テキスト入力（文字列の引数）", "Text field (string argument)")}
-      expect={t("入力して確定すると、その文字が右に出る", "After you confirm, the text appears on the right")}
+      title={t("文字列の引数", "String argument")}
+      expect={t("押したボタンの文字が、そのまま右に出る（引用符も）", "Shows the pressed button's text as is (quotes too)")}
     >
-      <TextField
-        placeholder={t("ここに入力", "Type here")}
-        preferredWidth={420}
-        onSubmit={(_env, value) => setText(value)}
-      />
-      <Text>{text === undefined ? t("（未入力）", "(nothing yet)") : t(`「${text}」`, `"${text}"`)}</Text>
+      <TextChoice preferredWidth={420} onSelect={(_env, value) => setText(value)} />
+      <Text>{text === undefined ? t("（未選択）", "(nothing yet)") : `[${text}]`}</Text>
     </CheckRow>
   );
 };
@@ -197,15 +201,15 @@ const BoundCallbacks = () => {
   );
 };
 
-/** Page 3: things you do in Resonite (needs the Check units' templates). */
+/** Page 3: things you do in Resonite. */
 export const InteractPage = () => (
   <VStack spacing={8} padding={0}>
     <PressCount />
     <EnabledToggle />
     <HandlerSwap />
     <AsyncHandler />
-    <SliderCheck />
-    <TextFieldCheck />
+    <NumberCheck />
+    <TextCheck />
     <Thrower />
     <BoundCallbacks />
   </VStack>

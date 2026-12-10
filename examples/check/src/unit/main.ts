@@ -7,5 +7,5 @@ export { O as VStack } from "./Check/VStack/main.js";
 export { O as HStack } from "./Check/HStack/main.js";
 export { O as Label } from "./Check/Label/main.js";
 export { O as Button } from "./Check/Button/main.js";
-export { O as Slider } from "./Check/Slider/main.js";
-export { O as TextField } from "./Check/TextField/main.js";
+export { O as NumberChoice } from "./Check/NumberChoice/main.js";
+export { O as TextChoice } from "./Check/TextChoice/main.js";

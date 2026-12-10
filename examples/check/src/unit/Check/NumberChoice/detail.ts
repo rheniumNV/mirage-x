@@ -7,14 +7,14 @@ import {
 } from "@mirage-x/core";
 
 /**
- * A slider from 0 to 1. `value` sets its position; `onChange` is called with the new value (a number) when the user moves it.
- * Its template is made in Resonite (see the example's README).
+ * A row of buttons 0, 0.25, 0.5, 0.75 and 1. Pressing one calls `onSelect` with its number.
+ * Its template is generated (see the example's README).
  */
 const detail = {
-  code: "Check/Slider",
+  code: "Check/NumberChoice",
   propsConfig: {
-    value: UnitProp.Float(0),
-    onChange: UnitProp.Function<[number]>(() => {}),
+    color: UnitProp.Color([0.25, 0.3, 0.4, 1]),
+    onSelect: UnitProp.Function<[number]>(() => {}),
     preferredWidth: UnitProp.Float(-1),
     preferredHeight: UnitProp.Float(-1),
     flexibleWidth: UnitProp.Float(-1),

@@ -7,14 +7,14 @@ import {
 } from "@mirage-x/core";
 
 /**
- * A text field. `onSubmit` is called with the text (a string) when the user confirms the input.
- * Its template is made in Resonite (see the example's README).
+ * A row of buttons "Hello", "テスト" and `a "quote"`. Pressing one calls `onSelect` with its text.
+ * Its template is generated (see the example's README).
  */
 const detail = {
-  code: "Check/TextField",
+  code: "Check/TextChoice",
   propsConfig: {
-    placeholder: UnitProp.String(""),
-    onSubmit: UnitProp.Function<[string]>(() => {}),
+    color: UnitProp.Color([0.25, 0.3, 0.4, 1]),
+    onSelect: UnitProp.Function<[string]>(() => {}),
     preferredWidth: UnitProp.Float(-1),
     preferredHeight: UnitProp.Float(-1),
     flexibleWidth: UnitProp.Float(-1),

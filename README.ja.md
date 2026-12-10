@@ -331,7 +331,7 @@ examples/
 
 3 つのパッケージは、同じバージョンで一緒にリリースします。
 
-1. `develop` で、`packages/core/package.json`、`packages/server/package.json`、`packages/mirror/package.json`、`packages/core/src/version.ts` のバージョン（と `examples/*/package.json`・`tests/*/package.json` の範囲）を変え、`CHANGELOG.md` に項目を足します。`develop` を [`examples/check`](examples/check) で Resonite で確認します（先に `Check/*` の Unit のテンプレートが必要です。その README を見てください）。そのうえで `develop` から `master` へのプルリクエストを作り、マージコミットでマージします（squash や rebase にはしません。`develop` と `master` の履歴を揃えておくためです）。
+1. `develop` で、`packages/core/package.json`、`packages/server/package.json`、`packages/mirror/package.json`、`packages/core/src/version.ts` のバージョン（と `examples/*/package.json`・`tests/*/package.json` の範囲）を変え、`CHANGELOG.md` に項目を足します。`develop` を [`examples/check`](examples/check) で Resonite で確認します。そのうえで `develop` から `master` へのプルリクエストを作り、マージコミットでマージします（squash や rebase にはしません。`develop` と `master` の履歴を揃えておくためです）。
 2. npmjs.com で各パッケージに trusted publisher をまだ設定していなければ（下記）、ここで設定します。そのうえで、`master` のマージコミットに `v<バージョン>`（例: `v0.1.1`）のタグを付けて push します:
 
    ```bash

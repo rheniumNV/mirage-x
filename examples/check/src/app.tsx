@@ -27,8 +27,8 @@ const pages = [
 ] as const;
 
 /**
- * Uses only the PrimitiveUix units, whose templates ship with the example, so
- * it shows the connection works even before the Check units have templates.
+ * Uses only the PrimitiveUix units (templates made in Resonite), so it shows
+ * the connection works even if the generated Check templates do not.
  */
 const StatusBar = (props: { page: number }) => {
   const t = useT();

@@ -8,7 +8,9 @@ import {
 
 /**
  * A button with a label. `onPress` is called with no arguments when it is pressed; while `enabled` is false it is not called.
- * Its template is made in Resonite (see the example's README).
+ * Give it a size (`preferredWidth` or `flexibleWidth`): its template does not
+ * pass the label's width up to the layout.
+ * Its template is generated (see the example's README).
  */
 const detail = {
   code: "Check/Button",

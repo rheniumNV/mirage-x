@@ -331,7 +331,7 @@ Work goes into `develop` through pull requests (open them against `develop`, not
 
 All three packages are released together with the same version.
 
-1. On `develop`, set `version` in `packages/core/package.json`, `packages/server/package.json`, `packages/mirror/package.json` and `packages/core/src/version.ts` (and the ranges in `examples/*/package.json` and `tests/*/package.json`), and add the entry to `CHANGELOG.md`. Check `develop` in Resonite with [`examples/check`](examples/check) (its `Check/*` units need templates first; see its README). Then open a pull request from `develop` to `master` and merge it with a merge commit (not squash or rebase, so `develop` stays in step with `master`).
+1. On `develop`, set `version` in `packages/core/package.json`, `packages/server/package.json`, `packages/mirror/package.json` and `packages/core/src/version.ts` (and the ranges in `examples/*/package.json` and `tests/*/package.json`), and add the entry to `CHANGELOG.md`. Check `develop` in Resonite with [`examples/check`](examples/check). Then open a pull request from `develop` to `master` and merge it with a merge commit (not squash or rebase, so `develop` stays in step with `master`).
 2. If the packages do not have their trusted publishers on npmjs.com yet (see below), add them now. Then push a tag `v<version>` (e.g. `v0.1.1`) on the merge commit on `master`:
 
    ```bash
