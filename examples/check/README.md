@@ -75,7 +75,7 @@ To touch up their look in Resonite, pull them in as in "Shaping Units in Resonit
 
 - Layout props: `preferredWidth`, `preferredHeight`, `flexibleWidth`, `flexibleHeight` (LayoutElement's fields of the same names; `-1` leaves them unset) and `active` (the Active of `Main`).
 - `padding` reaches all four sides through four dynamic variables (DynamicField) of the same name.
-- In UIX, only the backmost element of a canvas needs a material; the others can do without (when each has its own, overlapping elements Z-fight). So the generated templates' Images and Texts have no material, and the main panel in `src/app.tsx` puts a `PrimitiveImage`, which has one, at the back.
+- In UIX, only the backmost Image of a canvas needs a material; the others can do without (when each has its own, overlapping Images Z-fight). Texts do need theirs. So the generated templates' Images have no material and their Texts keep one, and the main panel in `src/app.tsx` puts a `PrimitiveImage`, which has one, at the back.
 - Resonite's slider and text field are not used: there is no component to copy them from. Rows of buttons that send fixed values check the number and string arguments instead.
 
 ### Calling a Function prop
