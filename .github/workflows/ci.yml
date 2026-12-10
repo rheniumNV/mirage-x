@@ -62,7 +62,7 @@ jobs:
       - name: Check the check example's generated templates
         run: |
           pnpm --filter @mirage-x/example-check generate:templates
-          git diff --exit-code -- examples/check/src/unit/Check
+          test -z "$(git status --porcelain -- examples/check/src/unit/Check)" || { git status --porcelain -- examples/check/src/unit/Check; exit 1; }
 
       # Structure and values against examples/basic/baseline/output.brson
       # (ids and the app version are not compared).

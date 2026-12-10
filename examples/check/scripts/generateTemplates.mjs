@@ -321,6 +321,7 @@ const units = {
  *   copies share them (and share them with the frame in the output). Give
  *   each one its own value, in a range the saved files do not use.
  */
+const usedPrefixes = new Set();
 const postProcess = (bytes, code) => {
   const header = bytes.subarray(0, 9);
   const doc = deserialize(zlib.brotliDecompressSync(bytes.subarray(9)), { promoteValues: false });
@@ -357,12 +358,18 @@ const postProcess = (bytes, code) => {
   // Rewrite references and legacy ids everywhere.
   let n = 0;
   const prefix = (code.split("").reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 0xefff) + 0x1000;
-  const legacyId = () => `${prefix.toString(16)}${(n++).toString(16).padStart(4, "0")}-0000-0000-0000-000000000000`;
+  if (usedPrefixes.has(prefix)) throw new Error(`${code}: legacy id prefix ${prefix.toString(16)} is taken`);
+  usedPrefixes.add(prefix);
+  const legacyId = () => {
+    if (n > 0xffff) throw new Error(`${code}: too many legacy ids`);
+    return `${prefix.toString(16)}${(n++).toString(16).padStart(4, "0")}-0000-0000-0000-000000000000`;
+  };
   const walk = (o) => {
     if (Array.isArray(o)) return o.forEach((x, i) => { if (isRef(x) && replace.has(x)) o[i] = replace.get(x); else walk(x); });
     if (!o || typeof o !== "object" || o._bsontype) return;
     for (const [k, v] of Object.entries(o)) {
-      if (k !== "persistent-ID" && k.endsWith("-ID") && typeof v === "string") o[k] = legacyId();
+      // Not the (already unique) persistent ids of components and slots.
+      if (!/^persistent-ID$/i.test(k) && k.endsWith("-ID") && typeof v === "string") o[k] = legacyId();
       else if (isRef(v) && replace.has(v) && k !== "ID") o[k] = replace.get(v);
       else walk(v);
     }
