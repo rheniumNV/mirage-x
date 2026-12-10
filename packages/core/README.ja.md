@@ -9,6 +9,7 @@
 - Unit の定義: `generateUnitConfig`、`UnitProp`、`UnitRef` とその型（`DetailBase`、`UnitConfig`、`getMainProps` など）
 - `MirrorRef`（`createMirrorRef`、`isMirrorRef`）と `FunctionEnv`
 - サーバーとミラーの間の同期のプロトコルの型
+- `@mirage-x/core/props`：`UnitProp.*` が返す値の型（`declaration: true` のとき、TypeScript が `.d.ts` でこれを参照します）
 
 実行時の依存はありません。Slot の参照は [docs/reference-prop.md](https://github.com/rheniumNV/mirage-x/blob/master/packages/core/docs/reference-prop.md) で説明しています。
 
@@ -18,7 +19,7 @@ MirageX は 3 つのパッケージで公開していて、一緒に使います
 npm install @mirage-x/core @mirage-x/server @mirage-x/mirror react@19
 ```
 
-Node.js 22 以上、ESM のみです。3 つのパッケージはバージョンを揃えてください。
+Node.js 22 以上、ESM です（Node.js 22.12 以上なら `require()` でも読み込めます）。3 つのパッケージはバージョンを揃えてください。
 
 ## ライセンス
 

@@ -42,8 +42,27 @@ jobs:
       - name: Test
         run: pnpm -r --if-present test
 
+      # A CommonJS project loads the packages with Node's own require(esm)
+      # (the tests run under tsx, whose require hook would hide problems
+      # such as top-level await).
+      - name: require() the packages with plain Node
+        run: |
+          for pkg in core server mirror; do
+            (cd "packages/$pkg" && node -e 'require("@mirage-x/'"$pkg"'")')
+          done
+
       - name: Build example mirror (output.brson)
         run: pnpm --filter @mirage-x/example-basic build:mirror
+
+      - name: Build the check example's mirror
+        run: pnpm --filter @mirage-x/example-check build:mirror
+
+      # The Check units' templates are generated from the bundled frame and the
+      # PrimitiveUix feedback; fail when they are out of date.
+      - name: Check the check example's generated templates
+        run: |
+          pnpm --filter @mirage-x/example-check generate:templates
+          test -z "$(git status --porcelain -- examples/check/src/unit/Check)" || { git status --porcelain -- examples/check/src/unit/Check; exit 1; }
 
       # Structure and values against examples/basic/baseline/output.brson
       # (ids and the app version are not compared).

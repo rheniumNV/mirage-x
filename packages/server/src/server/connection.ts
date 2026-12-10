@@ -1,7 +1,7 @@
 import json2emap from "json2emap";
 import { randomUUID } from "node:crypto";
 import type { WebSocket } from "ws";
-import type { ReactElement } from "react";
+import type { ComponentType } from "react";
 import type { Logger } from "../logger/index.js";
 import type { UnitChangeClientEvent } from "@mirage-x/core";
 import { LogicManager } from "./logicManager.js";
@@ -30,17 +30,12 @@ export class Connection {
   serverId: string;
   authUrl: string;
 
-  event_count = 0;
   events: UnitChangeClientEvent[] = [];
   /** An init message has been received (only the first is handled). */
   private initialized = false;
   /** Cleaned up after the socket closed or the init timed out. */
   private closed = false;
   eventSendInterval: ReturnType<typeof setInterval> | undefined;
-
-  addEventCount = () => {
-    this.event_count += 1;
-  };
 
   constructor(init: {
     ws: WebSocket;
@@ -50,10 +45,10 @@ export class Connection {
     version: string;
     serverId: string;
     authUrl: string;
-    app: () => ReactElement;
+    app: ComponentType;
     platformApiUrl: string;
-    defaultAuthenticationToken?: string;
-    eventCountSolver?: (eventCount: number) => number;
+    defaultAuthenticationToken?: string | undefined;
+    eventCountSolver?: ((eventCount: number) => number) | undefined;
   }) {
     this.id = randomUUID();
     this.logger = init.logger.generateChildLogger({
@@ -69,8 +64,7 @@ export class Connection {
     this.ws.on("message", (message) => {
       try {
         const data = JSON.parse(message.toString()) as N2mEvent;
-        console.debug("received", data);
-        const addEventCount = this.addEventCount.bind(this);
+        this.logger.debug("received", data);
 
         switch (data.type) {
           case "init": {
@@ -80,13 +74,13 @@ export class Connection {
             // messages).
             if (this.initialized || this.closed) {
               const why = this.closed ? "closed" : "already initialized";
-              console.warn("ignored init:", why, this.id);
+              this.logger.warn("ignored init:", why);
               return;
             }
             this.initialized = true;
             const eventType = data.data.eventType ?? "sync";
             if (eventType !== "sync") {
-              console.warn("unsupported eventType", eventType);
+              this.logger.warn("unsupported eventType", eventType);
               this.ws.close();
               return;
             }
@@ -107,7 +101,11 @@ export class Connection {
 
             if (this.version !== data.data.version) {
               this.ws.close();
-              console.info("version mismatch", this.version, data.data.version);
+              this.logger.info(
+                "version mismatch",
+                this.version,
+                data.data.version,
+              );
               return;
             }
 
@@ -129,7 +127,7 @@ export class Connection {
                 }
               }, 10);
             }
-            this.logicManager = new LogicManager(init.app, init.logger, {
+            this.logicManager = new LogicManager(init.app, this.logger, {
               connectionId: this.id,
               ownerId: data.data.ownerId,
               lang: data.data.lang,
@@ -144,7 +142,6 @@ export class Connection {
                 } else {
                   this.ws.send(json2emap({ type: "sync", data: event }));
                 }
-                addEventCount();
               },
             });
             break;
@@ -153,7 +150,7 @@ export class Connection {
             break;
         }
       } catch (e) {
-        console.error(e);
+        this.logger.error(e);
       }
     });
 
@@ -170,14 +167,14 @@ export class Connection {
         clearInterval(this.eventSendInterval);
         this.eventSendInterval = undefined;
       }
-      console.log("close", this.id);
+      this.logger.info("close");
     };
 
     this.ws.on("close", clean);
 
     const initTimeout = setTimeout(() => {
       if (!this.logicManager) {
-        console.warn("initialize timeout");
+        this.logger.warn("initialize timeout");
         clean();
         this.ws.close();
       }

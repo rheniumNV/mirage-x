@@ -1,6 +1,6 @@
 import axios from "axios";
 import { jwtVerify, importSPKI } from "jose";
-import type { ReactElement } from "react";
+import type { ComponentType } from "react";
 import type { Logger } from "../logger/index.js";
 import type {
   UnitChangeClientEvent,
@@ -66,7 +66,7 @@ export class LogicManager {
   propsSetter: (props: MainRootProps) => void = () => {};
 
   constructor(
-    app: () => ReactElement,
+    app: ComponentType,
     private logger: Logger,
     init: {
       connectionId: string;
@@ -74,7 +74,7 @@ export class LogicManager {
       lang: string;
       authUrl: string;
       platformApiUrl: string;
-      defaultAuthenticationToken?: string;
+      defaultAuthenticationToken?: string | undefined;
       /**
        * Where the sync events go. Set before the app is rendered: the first
        * render (and its effects) runs inside this constructor.
@@ -86,7 +86,9 @@ export class LogicManager {
     this.ownerId = init.ownerId;
     this.lang = init.lang;
     this.authUrl = init.authUrl;
-    console.info("init", init);
+    // Not the whole init: it holds defaultAuthenticationToken.
+    // The connection id is in the logger's suffix.
+    this.logger.info("init", init.lang);
 
     this.authentication = init.defaultAuthenticationToken
       ? {
@@ -111,6 +113,7 @@ export class LogicManager {
         platformApiUrl: init.platformApiUrl,
         defaultAuthentication: this.authentication,
       }),
+      (err) => this.logger.error("render error", err),
     );
   }
 
@@ -200,7 +203,7 @@ export class LogicManager {
     this.authentication = undefined;
     this.syncEventCallback = undefined;
     this.propsSetter = () => {};
-    console.info("close logic", this.ownerId);
+    this.logger.info("close logic", this.ownerId);
   }
 
   /**
@@ -238,7 +241,7 @@ export class LogicManager {
           verified.payload.exp > Date.now() / 1000
         )
       ) {
-        console.warn(
+        this.logger.warn(
           "auth failed",
           verified.payload.resoniteUserId,
           this.ownerId,
@@ -248,9 +251,13 @@ export class LogicManager {
 
       this.authentication = { token, clearAuth: this.clearAuth.bind(this) };
       this.syncProps();
-      console.info("auth success", verified.payload.resoniteUserId);
+      this.logger.info("auth success", verified.payload.resoniteUserId);
     } catch (e) {
-      console.error("auth failed", e);
+      // Not the error itself: a claim error from jose carries the payload.
+      this.logger.error(
+        "auth failed",
+        e instanceof Error ? `${e.name}: ${e.message}` : "unknown error",
+      );
     }
   }
 }

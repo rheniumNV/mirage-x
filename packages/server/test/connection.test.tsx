@@ -5,7 +5,7 @@ import {
   Activity,
   useEffect,
   useState,
-  type ReactElement,
+  type ComponentType,
 } from "react";
 import type { WebSocket } from "ws";
 
@@ -82,7 +82,7 @@ const countLookups = (unitMap: Map<string, unknown>) => {
 // `init`, so its first sync events must already have somewhere to go.
 describe("Connection", () => {
   const open = (
-    app: () => ReactElement,
+    app: ComponentType,
     eventCountSolver?: (count: number) => number,
   ) => {
     const ws = new FakeWs();

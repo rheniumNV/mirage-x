@@ -15,7 +15,10 @@
     "verbatimModuleSyntax": true,
     "noUncheckedIndexedAccess": true,
     "resolveJsonModule": true,
-    "noEmit": true
+    "noEmit": true,
+    // Reports types a project emitting declarations could not name (TS2742),
+    // as with `declaration: true` in a library or an app that emits .d.ts.
+    "declaration": true
   },
   "include": ["src"]
 }

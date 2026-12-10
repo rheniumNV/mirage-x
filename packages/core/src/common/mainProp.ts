@@ -1,3 +1,9 @@
+/**
+ * The types of Unit props (what `UnitProp.*` returns). Published as
+ * `@mirage-x/core/props` so that a project emitting declarations
+ * (`declaration: true`) can name them; TypeScript writes that path in the
+ * project's `.d.ts` files.
+ */
 import type { FunctionEnv } from "./interactionEvent.js";
 import type { MirrorRef } from "./mirrorRef.js";
 

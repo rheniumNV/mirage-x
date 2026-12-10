@@ -2,6 +2,25 @@
 
 `@mirage-x/core`, `@mirage-x/server` and `@mirage-x/mirror` are released together with the same version.
 
+## 0.1.3
+
+- All packages:
+  - `exports` has a `default` condition, so a CommonJS project can `require()` the packages on Node.js 22.12 or later (22.13 or later for `@mirage-x/mirror`; Node's `require(esm)`; type-checking it needs TypeScript 5.8 or later with `module: nodenext`).
+  - Optional fields of the public API that you pass values to accept `undefined` under `exactOptionalPropertyTypes` (Unit props and refs, `Logger` options, `auth.defaultAuthenticationToken`, `mirage.eventCountSolver`, `generateMirrorUnitFromFeedback`'s `rawFeedback`, `BuildConfig`). Passing `undefined` uses the default, as before.
+- `@mirage-x/core`:
+  - Fixed: with `declaration: true`, exporting a Unit component failed with TS2742 because its props' types were not reachable through `exports`. They are published as `@mirage-x/core/props`. With pnpm, your project also needs some direct dependencies for TypeScript to name these types; see the README.
+  - A Unit component's props type is `getMainProps<Detail>`: each prop may be left out or `undefined`. It reads the same as before without `exactOptionalPropertyTypes`, and declaration files write it as `getMainProps<...>`.
+- `@mirage-x/server`:
+  - Removed the `/connections` route, a debugging leftover that listed every connection's owner (Resonite user id) and login state without authentication. It now returns 404. The unused `MirageXServer.info()` method, which returned the number of connections, is removed too.
+  - Logs no longer contain the default authentication token: at startup and in the `init` log (now only the connection id and language). The `/auth` log no longer includes the request's query string. An authentication error is logged by its name and message only, not with the token's payload.
+  - The server's own logs (connections, messages received, `init`, authentication, events, render errors) go through the `Logger` given to `MirageXServer`, so its `logLevel` controls them; they were written with `console` before, whatever the level. A connection's lines carry the context `connection` and its `connectionId`; so does the logger from `useLogger()`, now `connection > render` (it was `render` under the logger given to `MirageXServer`). `debug` logs every message received from Resonite. "connection not found" and "function not found" are warnings now. `Logger`'s methods take any values, not only strings.
+  - The `/auth` log says "auth token received" instead of "auth success": the token is verified afterwards, which logs "auth success" or "auth failed".
+  - `route(app, wss)` takes `MirageXRouteApp`, the parts of an express app it uses, so an app or router of express 4 or 5 fits with either major version of `@types/express`. `MirageXRouteApp` is exported.
+  - The app passed to `MirageXServer` can be any `ComponentType` (for example a function component with optional props), not only `() => ReactElement`.
+- `@mirage-x/mirror`:
+  - Update `@frdt/frdt` to 0.5.1. With 0.5.0, pnpm warned about an unmet peer of `@napi-rs/wasm-runtime`, `npm install --strict-peer-deps` failed and a second copy of `@emnapi/*` was installed. Its Rust code is the same as 0.5.0, so the output does not change. If your project depends on `@frdt/frdt` itself, update it to 0.5.1 too (e.g. `pnpm update @frdt/frdt`), so that only one copy is installed.
+- README: the install commands list `express`, `ws` and the `@types/*` packages; the Quick start says to set `"type": "module"`, gives a minimal `tsconfig.json` and shows how to run the build, the server and the feedback script (run the build from the source with tsx: a build run from `tsc` output leaves the Units' templates empty).
+
 ## 0.1.2
 
 - `@mirage-x/server`:

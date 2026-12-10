@@ -42,14 +42,39 @@ Resonite の UI（やオブジェクトのツリー）を、Node.js のサーバ
 ## インストール
 
 ```bash
-pnpm add @mirage-x/core @mirage-x/server @mirage-x/mirror react@19
+pnpm add @mirage-x/core @mirage-x/server @mirage-x/mirror react@19 express ws
+pnpm add -D typescript tsx @types/react @types/express @types/ws @types/node
 # または
-npm install @mirage-x/core @mirage-x/server @mirage-x/mirror react@19
+npm install @mirage-x/core @mirage-x/server @mirage-x/mirror react@19 express ws
+npm install -D typescript tsx @types/react @types/express @types/ws @types/node
 ```
 
-Node.js 22 以上が必要です（`@mirage-x/mirror` は 22.13 以上）。ESM のみです（`"type": "module"`）。`react` 19（19.3 以降）は `@mirage-x/server` の peerDependency です。コンポーネントとランタイムが同じ React を使う必要があるためです。3 つのパッケージは一緒にリリースするので、バージョンを揃えてください。
+下のサーバーの設定では、プロジェクトの `express` と `ws` を使います。express は 4 と 5 のどちらでも動きます（`@types/express` は express と同じメジャーバージョンにしてください）。pnpm では、型チェックだけでも `@types/*` が必要です。`@mirage-x/server` が依存しているものは TypeScript から見えないためです。
+
+Node.js 22 以上が必要です（`@mirage-x/mirror` は 22.13 以上）。パッケージは ESM です。CommonJS のプロジェクトからは、Node.js 22.12 以上なら `require()` で読み込めます（Node の `require(esm)`。型チェックには TypeScript 5.8 以上と `module: nodenext` が必要です）。`react` 19（19.3 以降）は `@mirage-x/server` の peerDependency です。コンポーネントとランタイムが同じ React を使う必要があるためです。3 つのパッケージは一緒にリリースするので、バージョンを揃えてください。
+
+`declaration: true` にすると、Unit の props の型は `.d.ts` に `import("@mirage-x/core/props")` と書かれます。pnpm でインストールしている場合、TypeScript が参照できるのは自分のプロジェクトが直接依存しているパッケージの型だけです。export するコンポーネントのために `@types/react` を加えてください（devDependencies で足ります）。`@mirage-x/mirror` が返すもの（frdt の `Document`）も export するなら、`@frdt/frdt` を `dependencies`（ライブラリなら `peerDependencies`）に加えてください。`@frdt/frdt` は devDependencies では足りません。
 
 ## クイックスタート
+
+以下のファイルは ESM です（トップレベルの `await` や `import.meta.url` を使います）。`package.json` に `"type": "module"` を設定してください。また、`"jsx": "react-jsx"` を指定した `tsconfig.json` が必要です。これがないと tsx は JSX を `React.createElement` に変換し、描画時に `React is not defined` で失敗します。最小限の例です（より厳しい設定は [examples/basic/tsconfig.json](examples/basic/tsconfig.json) を見てください）。
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "strict": true,
+    "skipLibCheck": true,
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src"]
+}
+```
 
 ### 1. Unit を定義する
 
@@ -141,7 +166,15 @@ await build(
 
 独自の frame（Resonite で保存した frame の feedback で、同梱のものと同じく、ルートにプレースホルダーを指す `Static.AppRoot` と `DV` スロットを持つもの。install frame はさらに `Static.PanelRoot` も持つもの）を使うときは、代わりに `generateSimpleFrameFromFeedback(new URL("./frame/ResFeedback.brson", import.meta.url))`（または `generateInstallFrameFromFeedback`）を渡します。そのファイルは、`Static.FrameCode` が `Simple` / `InstalledAvatar` なら、取得した feedback から `attachSimpleFrame` / `attachInstallFrame` で作れます（別のコードなら警告して何も書かず、`Static.FrameCode` がなければエラーになります）。独自の `Static.FrameCode` を持つ frame では、`attachFrame({ inputPath, outputPath, expectedFrameCode })` で同じことができます（別の frame として飛ばしたときは `false` を返します）。細かく制御したいときは、`placeCore(frame, { core, env }, (placeholder) => 親)` で、返したスロットの下に core を置けます。プレースホルダーの親は `parentOf(frame, placeholder)` で探せます。
 
+`tsc` の出力からではなく、tsx でソースから実行します。
+
+```bash
+npx tsx src/build-mirror.ts
+```
+
 `output/output.brson` と `output/version.json` が書き出されます。出力が変わっていなければ、何も書き込みません。Unit やその feedback を変えたら、ビルドし直してください。
+
+各 Unit の `mirror.ts` は隣にある `ResFeedback.brson` を読み（`import.meta.url`）、`tsc` は `.brson` をコピーしないので、コンパイルしたものから実行すると、エラーにならないまま Unit のテンプレートが空になります。
 
 ### 4. サーバーを起動する
 
@@ -180,7 +213,13 @@ mirageX.route(app, wss);
 server.listen(3100);
 ```
 
-サーバーは、ビルドしたオブジェクトを `/output.brson` でも配信します。エラー処理や、開発中の `version.json` の再読み込みは [examples/basic/src/server.ts](examples/basic/src/server.ts) を見てください。
+次のコマンドで起動します。
+
+```bash
+npx tsx src/server.ts
+```
+
+`tsc` でコンパイルして `node` で実行してもかまいません。サーバーは、ビルドしたオブジェクトを `/output.brson` でも配信します。エラー処理や、開発中の `version.json` の再読み込みは [examples/basic/src/server.ts](examples/basic/src/server.ts) を見てください。
 
 ### 5. Resonite で開く
 
@@ -207,6 +246,15 @@ server.listen(3100);
    attachUnits({ feedbackDir, unitsRoot, matchPattern: process.argv[2] ?? ".+" }); // 例: "PrimitiveUix/.+"
    ```
 
+   フォルダのリンクを `.env` に書き（`.env` は gitignore してください）、スクリプトを実行します。
+
+   ```bash
+   # .env: FEEDBACK_LINK=resrec:///...
+   npx tsx --env-file=.env src/dev/resFeedback/feedbackUnit.ts
+   ```
+
+   引数で取り込む Unit を絞れます（例: `"PrimitiveUix/.+"`）。省略するとすべての Unit が対象です。
+
    作業用のファイル `ResFeedbackOriginal.brson` と `ResFeedbackMetaOriginal.json` は gitignore し、各 Unit の `ResFeedback.brson`（と `ResFeedbackMeta.json`）をコミットします。
 4. `output.brson` をビルドし直します。
 
@@ -226,6 +274,7 @@ server.listen(3100);
 | サンプル | 内容 |
 | --- | --- |
 | [`examples/basic`](examples/basic) | UIX のパネルと Slot の参照のデモ（mirror のビルド、サーバー、Unit の feedback） |
+| [`examples/check`](examples/check) | 主な機能を一通り使う確認用のアプリ。Resonite で MirageX の動作を目で確認する（リリース前など） |
 
 ## 開発
 
@@ -256,6 +305,7 @@ packages/
   mirror/    @mirage-x/mirror（assets/: 同梱の core と frame）
 examples/
   basic/
+  check/
 ```
 
 ### 同梱の core と frame を更新する
@@ -281,7 +331,7 @@ examples/
 
 3 つのパッケージは、同じバージョンで一緒にリリースします。
 
-1. `develop` で、`packages/core/package.json`、`packages/server/package.json`、`packages/mirror/package.json`、`packages/core/src/version.ts` のバージョン（と `examples/basic/package.json` の範囲）を変え、`CHANGELOG.md` に項目を足します。そのうえで `develop` から `master` へのプルリクエストを作り、マージコミットでマージします（squash や rebase にはしません。`develop` と `master` の履歴を揃えておくためです）。
+1. `develop` で、`packages/core/package.json`、`packages/server/package.json`、`packages/mirror/package.json`、`packages/core/src/version.ts` のバージョン（と `examples/*/package.json`・`tests/*/package.json` の範囲）を変え、`CHANGELOG.md` に項目を足します。`develop` を [`examples/check`](examples/check) で Resonite で確認します。そのうえで `develop` から `master` へのプルリクエストを作り、マージコミットでマージします（squash や rebase にはしません。`develop` と `master` の履歴を揃えておくためです）。
 2. npmjs.com で各パッケージに trusted publisher をまだ設定していなければ（下記）、ここで設定します。そのうえで、`master` のマージコミットに `v<バージョン>`（例: `v0.1.1`）のタグを付けて push します:
 
    ```bash

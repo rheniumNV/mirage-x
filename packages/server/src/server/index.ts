@@ -4,7 +4,7 @@ import json2emap from "json2emap";
 import fs from "node:fs";
 import http from "node:http";
 import { isPromise } from "node:util/types";
-import type { ReactElement } from "react";
+import type { ComponentType } from "react";
 import { WebSocketServer, type WebSocket } from "ws";
 import type { Logger } from "../logger/index.js";
 import { Connection } from "./connection.js";
@@ -22,7 +22,7 @@ export type MirageXServerConfig = {
       interactionEvent: string;
       websocket: string;
     };
-    eventCountSolver?: (eventCount: number) => number;
+    eventCountSolver?: ((eventCount: number) => number) | undefined;
   };
   main: {
     appCode: string;
@@ -31,7 +31,7 @@ export type MirageXServerConfig = {
   };
   auth: {
     url: string;
-    defaultAuthenticationToken?: string;
+    defaultAuthenticationToken?: string | undefined;
   };
   platform: {
     api: { url: string };
@@ -54,15 +54,27 @@ const insuring =
     }
   };
 
+/**
+ * The parts of an express app that `route` uses. It is typed by shape, not as
+ * `express.Express`, so an app of express 4 or 5 fits, with either major
+ * version of `@types/express` (checked by tests/express5). Keep the method
+ * syntax: with property syntax (`use: (...) => unknown`) neither fits.
+ */
+export type MirageXRouteApp = {
+  use(path: string, ...handlers: express.RequestHandler[]): unknown;
+  get(path: string, ...handlers: express.RequestHandler[]): unknown;
+  post(path: string, ...handlers: express.RequestHandler[]): unknown;
+};
+
 export class MirageXServer {
   private config: MirageXServerConfig;
   private connectionMap = new Map<string, Connection>();
   private version: string;
-  private app: () => ReactElement;
+  private app: ComponentType;
   private intervals: ReturnType<typeof setInterval>[] = [];
 
   constructor(
-    app: () => ReactElement,
+    app: ComponentType,
     private logger: Logger,
     config: MirageXServerConfig,
   ) {
@@ -71,10 +83,8 @@ export class MirageXServer {
     this.version = this.getVersion().version;
 
     if (this.config.auth.defaultAuthenticationToken) {
-      console.info(
-        "use defaultAuthenticationToken",
-        this.config.auth.defaultAuthenticationToken,
-      );
+      // Not the token itself: logs are often kept or shared.
+      this.logger.info("use defaultAuthenticationToken");
     }
 
     this.intervals.push(
@@ -97,16 +107,12 @@ export class MirageXServer {
     }
   }
 
-  info() {
-    return {
-      connections: this.connectionMap.size,
-    };
-  }
-
   reloadVersion() {
     const currentVersion = this.getVersion().version;
     if (currentVersion !== this.version) {
-      console.info(`version changed: ${this.version} -> ${currentVersion}`);
+      this.logger.info(
+        `version changed: ${this.version} -> ${currentVersion}`,
+      );
       this.version = currentVersion;
       this.connectionMap.forEach((connection) => {
         connection.ws.send(
@@ -140,7 +146,7 @@ export class MirageXServer {
         ? req.headers["x-forwarded-for"]
         : req.socket.remoteAddress || "";
 
-    console.info("connection", req.url, ownerIp);
+    this.logger.info("connection", req.url, ownerIp);
 
     const connection = new Connection({
       ws,
@@ -161,49 +167,21 @@ export class MirageXServer {
     this.connectionMap.set(connection.id, connection);
   };
 
-  private monitConnectionsController(
-    _req: express.Request,
-    res: express.Response,
-  ) {
-    const contents: {
-      id: string;
-      ownerId: string;
-      isLoggedIn: boolean;
-      eventCount: number;
-    }[] = [];
-    this.connectionMap.forEach((connection) => {
-      contents.push({
-        id: connection.id,
-        ownerId: connection.logicManager?.ownerId ?? "",
-        isLoggedIn: connection.logicManager?.authentication?.token != null,
-        eventCount: connection.event_count,
-      });
-    });
-    res.send(
-      `<html><body>${contents
-        .map(
-          (c) =>
-            `<div>${c.id} ${c.ownerId} ${c.isLoggedIn} ${c.eventCount}</div>`,
-        )
-        .join("")}</body></html>`,
-    );
-  }
-
   private authController(req: express.Request, res: express.Response) {
     const { connectionId } = req.params;
     const { serverId } = req.query;
-    console.info("auth requested", req.method, connectionId, req.query);
+    this.logger.info("auth requested", req.method, connectionId);
 
     if (
       typeof connectionId !== "string" ||
       typeof req.headers.authorization !== "string"
     ) {
-      console.warn("bad request");
+      this.logger.warn("bad request");
       res.status(400).send("bad request");
       return;
     }
     if (serverId !== this.config.mirage.serverId) {
-      console.warn("serverId mismatch");
+      this.logger.warn("serverId mismatch");
       res.status(400).send("serverId mismatch");
       return;
     }
@@ -213,12 +191,13 @@ export class MirageXServer {
       const token = req.headers.authorization.split(" ")[1];
       if (token) {
         void connection.logicManager?.auth({ token });
-        console.info("auth success", connectionId);
+        // Verified later, in LogicManager.auth.
+        this.logger.info("auth token received", connectionId);
         res.sendStatus(200);
         return;
       }
     }
-    console.warn("connection not found");
+    this.logger.warn("connection not found");
     res.status(404).send("connection not found");
   }
 
@@ -236,7 +215,7 @@ export class MirageXServer {
     );
 
     if (serverId !== this.config.mirage.serverId) {
-      console.warn("serverId mismatch");
+      this.logger.warn("serverId mismatch");
       res.status(400).send("serverId mismatch");
       return;
     }
@@ -266,14 +245,14 @@ export class MirageXServer {
 
     const connection = this.connectionMap.get(connectionId);
     if (!connection) {
-      console.log("connection not found");
+      this.logger.warn("connection not found");
       res.status(404).send("connection not found");
       return;
     }
 
     const func = connection.logicManager?.syncFunctionMap.get(funcId);
     if (!func) {
-      console.log("function not found");
+      this.logger.warn("function not found");
       res.status(404).send("function not found");
       return;
     }
@@ -288,11 +267,11 @@ export class MirageXServer {
           );
           if (isPromise(result)) {
             result.catch((e: unknown) => {
-              console.error("catch interactionEvent error", e);
+              this.logger.error("catch interactionEvent error", e);
             });
           }
         } catch (e) {
-          console.error(e);
+          this.logger.error("interactionEvent error", e);
         }
       };
 
@@ -302,17 +281,13 @@ export class MirageXServer {
         invoke();
       }
     } catch (e) {
-      console.error(e);
+      this.logger.error(e);
     }
     res.send("ok");
   }
 
-  route(app: express.Express, wss: WebSocketServer) {
+  route(app: MirageXRouteApp, wss: WebSocketServer) {
     app.use("/output.brson", express.static(this.config.main.outputPath));
-    app.get(
-      "/connections",
-      insuring(this.monitConnectionsController.bind(this)),
-    );
     app.get("/info", insuring(this.infoController.bind(this)));
     app.use(
       "/auth/:connectionId",

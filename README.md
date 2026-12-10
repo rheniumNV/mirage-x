@@ -42,14 +42,39 @@ An app uses all three: each Unit's `detail.ts` imports `@mirage-x/core`, its `ma
 ## Install
 
 ```bash
-pnpm add @mirage-x/core @mirage-x/server @mirage-x/mirror react@19
+pnpm add @mirage-x/core @mirage-x/server @mirage-x/mirror react@19 express ws
+pnpm add -D typescript tsx @types/react @types/express @types/ws @types/node
 # or
-npm install @mirage-x/core @mirage-x/server @mirage-x/mirror react@19
+npm install @mirage-x/core @mirage-x/server @mirage-x/mirror react@19 express ws
+npm install -D typescript tsx @types/react @types/express @types/ws @types/node
 ```
 
-Requires Node.js 22 or later (22.13 or later for `@mirage-x/mirror`). ESM only (`"type": "module"`). `react` 19 (19.3 or later) is a peer dependency of `@mirage-x/server`: your components and the runtime must share one React. The three packages are released together; keep them at the same version.
+The server setup below uses `express` and `ws` from your project; express 4 and 5 both work (use `@types/express` of the same major version). With pnpm, the `@types/*` packages are needed even for type checking alone: TypeScript does not see the ones `@mirage-x/server` depends on.
+
+Requires Node.js 22 or later (22.13 or later for `@mirage-x/mirror`). The packages are ESM; a CommonJS project can `require()` them on Node.js 22.12 or later (Node's `require(esm)`; type-checking it needs TypeScript 5.8 or later with `module: nodenext`). `react` 19 (19.3 or later) is a peer dependency of `@mirage-x/server`: your components and the runtime must share one React. The three packages are released together; keep them at the same version.
+
+With `declaration: true`, TypeScript writes the types of your Unit props as `import("@mirage-x/core/props")` in your `.d.ts` files. If you install with pnpm, TypeScript can name only the packages your project depends on itself. Add `@types/react` (a devDependency is enough) for the components you export, and, if you export what `@mirage-x/mirror` returns (frdt's `Document`), add `@frdt/frdt` to your `dependencies` (or `peerDependencies` for a library). A devDependency is not enough for `@frdt/frdt`.
 
 ## Quick start
+
+The files below are ESM (top-level `await`, `import.meta.url`), so set `"type": "module"` in your `package.json`. They also need a `tsconfig.json` with `"jsx": "react-jsx"`; without it, tsx compiles JSX to `React.createElement` and rendering fails with `React is not defined`. A minimal one (see [examples/basic/tsconfig.json](examples/basic/tsconfig.json) for a stricter one):
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "strict": true,
+    "skipLibCheck": true,
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src"]
+}
+```
 
 ### 1. Define a Unit
 
@@ -141,7 +166,15 @@ await build(
 
 To use your own frame (a frame feedback saved from Resonite, built like the bundled ones: a `Static.AppRoot` reference to the placeholder and a `DV` slot on the root, plus `Static.PanelRoot` for an install frame), pass `generateSimpleFrameFromFeedback(new URL("./frame/ResFeedback.brson", import.meta.url))` (or `generateInstallFrameFromFeedback`) instead. `attachSimpleFrame` / `attachInstallFrame` make that file from a fetched feedback when its `Static.FrameCode` is `Simple` / `InstalledAvatar` (with another code they warn and write nothing; without one they fail). For a frame with its own `Static.FrameCode`, `attachFrame({ inputPath, outputPath, expectedFrameCode })` does the same, and returns `false` when it skipped the feedback as a different frame. For full control, `placeCore(frame, { core, env }, (placeholder) => parent)` puts the core into a frame document under the slot you return; `parentOf(frame, placeholder)` finds the placeholder's parent.
 
+Run it from the source with tsx, not from `tsc` output:
+
+```bash
+npx tsx src/build-mirror.ts
+```
+
 This writes `output/output.brson` and `output/version.json`. When the output has not changed, nothing is written. Rebuild after changing Units or their feedback.
+
+Each Unit's `mirror.ts` reads the `ResFeedback.brson` next to it (`import.meta.url`), and `tsc` does not copy `.brson` files, so a build run from compiled output leaves the Units' templates empty without an error.
 
 ### 4. Start the server
 
@@ -180,7 +213,13 @@ mirageX.route(app, wss);
 server.listen(3100);
 ```
 
-The server also serves the built object at `/output.brson`. See [examples/basic/src/server.ts](examples/basic/src/server.ts) for error handling and reloading `version.json` during development.
+Start it:
+
+```bash
+npx tsx src/server.ts
+```
+
+You can also compile it with `tsc` and run it with `node`. The server also serves the built object at `/output.brson`. See [examples/basic/src/server.ts](examples/basic/src/server.ts) for error handling and reloading `version.json` during development.
 
 ### 5. Open it in Resonite
 
@@ -207,6 +246,15 @@ A new Unit's template is empty. You give it its look in Resonite and pull it bac
    attachUnits({ feedbackDir, unitsRoot, matchPattern: process.argv[2] ?? ".+" }); // e.g. "PrimitiveUix/.+"
    ```
 
+   Put the folder's link in `.env` (gitignore it) and run the script:
+
+   ```bash
+   # .env: FEEDBACK_LINK=resrec:///...
+   npx tsx --env-file=.env src/dev/resFeedback/feedbackUnit.ts
+   ```
+
+   An argument limits which Units are attached, e.g. `"PrimitiveUix/.+"`; by default all are.
+
    Gitignore the staging files `ResFeedbackOriginal.brson` and `ResFeedbackMetaOriginal.json`; commit each Unit's `ResFeedback.brson` (and `ResFeedbackMeta.json`).
 4. Rebuild `output.brson`.
 
@@ -226,6 +274,7 @@ On attach, the developer's local connection settings (a local host such as `loca
 | Example | Role |
 | --- | --- |
 | [`examples/basic`](examples/basic) | A UIX panel and a Slot reference demo (mirror build, server, unit feedback) |
+| [`examples/check`](examples/check) | A checklist app that uses most features, for checking MirageX in Resonite by eye (before a release, for example) |
 
 ## Development
 
@@ -256,6 +305,7 @@ packages/
   mirror/    @mirage-x/mirror (assets/: bundled core and frames)
 examples/
   basic/
+  check/
 ```
 
 ### Updating the bundled core and frames
@@ -281,7 +331,7 @@ Work goes into `develop` through pull requests (open them against `develop`, not
 
 All three packages are released together with the same version.
 
-1. On `develop`, set `version` in `packages/core/package.json`, `packages/server/package.json`, `packages/mirror/package.json` and `packages/core/src/version.ts` (and the ranges in `examples/basic/package.json`), and add the entry to `CHANGELOG.md`. Then open a pull request from `develop` to `master` and merge it with a merge commit (not squash or rebase, so `develop` stays in step with `master`).
+1. On `develop`, set `version` in `packages/core/package.json`, `packages/server/package.json`, `packages/mirror/package.json` and `packages/core/src/version.ts` (and the ranges in `examples/*/package.json` and `tests/*/package.json`), and add the entry to `CHANGELOG.md`. Check `develop` in Resonite with [`examples/check`](examples/check). Then open a pull request from `develop` to `master` and merge it with a merge commit (not squash or rebase, so `develop` stays in step with `master`).
 2. If the packages do not have their trusted publishers on npmjs.com yet (see below), add them now. Then push a tag `v<version>` (e.g. `v0.1.1`) on the merge commit on `master`:
 
    ```bash

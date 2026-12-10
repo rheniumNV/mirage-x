@@ -1,6 +1,6 @@
 {
   "name": "@mirage-x/mirror",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "MirageX Resonite asset mirror builder (output.brson pipeline)",
   "keywords": [
     "resonite",
@@ -31,7 +31,8 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     }
   },
   "scripts": {
@@ -47,7 +48,7 @@
     "feedback:attach:frame:install": "tsx scripts/feedback/attachInstallFrame.ts"
   },
   "dependencies": {
-    "@frdt/frdt": "^0.5.0",
+    "@frdt/frdt": "^0.5.1",
     "@mirage-x/core": "workspace:^",
     "axios": "^1.21.1"
   },

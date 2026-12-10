@@ -66,12 +66,12 @@ export const generateClient = ({
     en: string;
     ko: string;
   };
-  developCode?: string;
+  developCode?: string | undefined;
   resetOnSave: boolean;
   units: MirrorUnits;
   generateFrame: GenerateFrame;
   /** Where the output's VersionNumber and FeatureFlags come from (default `"oldest"`). */
-  versionSource?: VersionSource;
+  versionSource?: VersionSource | undefined;
 }): Document => {
   const core = readFeedback(assetPath("core/ResFeedback.brson"));
 

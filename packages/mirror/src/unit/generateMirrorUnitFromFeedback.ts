@@ -38,7 +38,7 @@ export const generateMirrorUnitFromFeedback = <C extends DetailBase>({
    * The unit's feedback (`readFeedbackIfExists(...)`). When it is missing,
    * the unit starts with an empty `Main`.
    */
-  rawFeedback?: Document;
+  rawFeedback?: Document | undefined;
   config: UnitConfig<C>;
 }): Document => {
   // A unit without feedback holds nothing saved by Resonite, so it takes the

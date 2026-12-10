@@ -24,25 +24,33 @@ type getNamedRefProps<C extends DetailBase> = C["refsConfig"] extends {
   [key: string]: RefConfig;
 }
   ? {
-      [K in keyof C["refsConfig"] & string as RefPropName<K>]?: MirrorRef | null;
+      [K in keyof C["refsConfig"] &
+        string as RefPropName<K>]?: MirrorRef | null | undefined;
     }
   : object;
 
 /** Every Unit can export its root Slot via `rootSlotRef`. */
 type getRootSlotRefProp = {
-  rootSlotRef?: MirrorRef | null;
+  rootSlotRef?: MirrorRef | null | undefined;
 };
 
 export type getDefaultProps<C extends DetailBase> = {
   [K in keyof C["propsConfig"]]: C["propsConfig"][K]["main"];
 };
 
-export type getMainProps<C extends DetailBase> = Partial<
-  getDefaultProps<C> &
-    getRootSlotRefProp &
-    getNamedRefProps<C> &
-    (C["children"] extends "multi" ? { children?: ReactNode } : object)
->;
+// Every prop of a Unit component, before getMainProps makes them optional.
+type getAllMainProps<C extends DetailBase> = getDefaultProps<C> &
+  getRootSlotRefProp &
+  getNamedRefProps<C> &
+  (C["children"] extends "multi" ? { children?: ReactNode } : object);
+
+/**
+ * A Unit component's props. Each may be left out or set to `undefined` (the
+ * default is used), also under `exactOptionalPropertyTypes`.
+ */
+export type getMainProps<C extends DetailBase> = {
+  [K in keyof getAllMainProps<C>]?: getAllMainProps<C>[K] | undefined;
+};
 
 export type getMirrorProps<C extends DetailBase> = {
   [K in keyof C["propsConfig"]]: C["propsConfig"][K]["mirror"];
