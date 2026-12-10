@@ -18,10 +18,14 @@ export const colors = {
   yellow: [0.95, 0.8, 0.2, 1],
 } satisfies Record<string, Color>;
 
-/** Text in the language of the Resonite user who opened the object. */
+/**
+ * Text in the language of the Resonite user who opened the object. `lang` is
+ * a culture name such as `ja-JP`, so compare its language part.
+ */
 export const useT = () => {
   const { lang } = useMainRootContext();
-  return (ja: string, en: string) => (lang === "ja" ? ja : en);
+  const japanese = lang.split("-")[0]?.toLowerCase() === "ja";
+  return (ja: string, en: string) => (japanese ? ja : en);
 };
 
 /** A number that goes up by one every `ms` milliseconds, from 0. */
