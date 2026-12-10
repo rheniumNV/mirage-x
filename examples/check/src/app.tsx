@@ -65,30 +65,36 @@ export const App = () => {
       <StatusBar page={page} />
 
       <Canvas size={[1600, 1200]}>
-        <VStack color={colors.background} padding={20} spacing={12}>
-          <HStack preferredHeight={64} padding={0} spacing={12}>
-            {pages.map((p, i) => (
-              <Button
-                key={p.title[1]}
-                label={t(p.title[0], p.title[1])}
-                color={i === page ? colors.accent : colors.box}
-                preferredWidth={260}
-                onPress={() => setPage(i)}
+        {/*
+         * The backmost element carries the material (PrimitiveImage's
+         * template has one); the Check units on top draw without their own.
+         */}
+        <PrimitiveImage color={colors.background}>
+          <VStack padding={20} spacing={12}>
+            <HStack preferredHeight={64} padding={0} spacing={12}>
+              {pages.map((p, i) => (
+                <Button
+                  key={p.title[1]}
+                  label={t(p.title[0], p.title[1])}
+                  color={i === page ? colors.accent : colors.box}
+                  preferredWidth={260}
+                  onPress={() => setPage(i)}
+                />
+              ))}
+              <Label
+                content={t(
+                  "各行の右の説明どおりなら OK",
+                  "OK if each row matches the note on its right",
+                )}
+                size={22}
+                color={colors.muted}
+                horizontalAlign="Right"
+                flexibleWidth={1}
               />
-            ))}
-            <Label
-              content={t(
-                "各行の右の説明どおりなら OK",
-                "OK if each row matches the note on its right",
-              )}
-              size={22}
-              color={colors.muted}
-              horizontalAlign="Right"
-              flexibleWidth={1}
-            />
-          </HStack>
-          <Page />
-        </VStack>
+            </HStack>
+            <Page />
+          </VStack>
+        </PrimitiveImage>
       </Canvas>
 
       {page === 1 ? <MovingPanel /> : null}
@@ -100,8 +106,16 @@ export const App = () => {
         anchorRef={anchorRef}
         position={[0, -0.8, 0]}
       />
-      <SlotTarget name="RefDemo.Target.RootSlot" target={rootSlotRef} position={[0.25, 0, 0]} />
-      <SlotTarget name="RefDemo.Target.AnchorSlot" target={anchorRef} position={[0.25, 0, 0]} />
+      <SlotTarget
+        name="RefDemo.Target.RootSlot"
+        target={rootSlotRef}
+        position={[0.25, 0, 0]}
+      />
+      <SlotTarget
+        name="RefDemo.Target.AnchorSlot"
+        target={anchorRef}
+        position={[0.25, 0, 0]}
+      />
     </>
   );
 };

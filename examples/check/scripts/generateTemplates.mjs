@@ -327,6 +327,18 @@ const postProcess = (bytes, code) => {
   const doc = deserialize(zlib.brotliDecompressSync(bytes.subarray(9)), { promoteValues: false });
   const isRef = (v) => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 
+  // UIX elements draw with the canvas's material. Their own materials (copied
+  // from the sources) make them Z-fight with each other, so drop them.
+  const typeName = (c) => doc.Types[Number(c.Type.value ?? c.Type)];
+  const stripMaterials = (slot) => {
+    for (const c of slot.Components.Data) {
+      if (/FrooxEngine\.UIX\.Image$/.test(typeName(c))) c.Data.Material.Data = null;
+      if (/FrooxEngine\.UIX\.Text$/.test(typeName(c))) c.Data.Materials.Data = [];
+    }
+    for (const child of slot.Children ?? []) stripMaterials(child);
+  };
+  stripMaterials(doc.Object);
+
   // Identical assets: same type and data once ids are left out and asset
   // references are replaced by the signature of what they point at.
   const assets = doc.Assets;
@@ -376,6 +388,21 @@ const postProcess = (bytes, code) => {
   };
   walk(doc.Object);
   walk(doc.Assets);
+
+  // Drop assets nothing refers to any more (the materials above).
+  for (;;) {
+    const used = new Set();
+    const collect = (o, own) => {
+      if (Array.isArray(o)) return o.forEach((x) => (isRef(x) ? used.add(x) : collect(x, own)));
+      if (!o || typeof o !== "object" || o._bsontype) return;
+      for (const [k, v] of Object.entries(o)) if (k !== "ID" && isRef(v)) used.add(v); else collect(v, own);
+    };
+    collect(doc.Object);
+    for (const a of doc.Assets) collect(a.Data);
+    const before = doc.Assets.length;
+    doc.Assets = doc.Assets.filter((a) => used.has(a.Data.ID));
+    if (doc.Assets.length === before) break;
+  }
   const out = Buffer.concat([header, zlib.brotliCompressSync(serialize(doc))]);
   Document.open(out); // still a document frdt reads
   return out;
