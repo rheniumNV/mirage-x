@@ -327,13 +327,18 @@ const postProcess = (bytes, code) => {
   const doc = deserialize(zlib.brotliDecompressSync(bytes.subarray(9)), { promoteValues: false });
   const isRef = (v) => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 
-  // UIX elements draw with the canvas's material. Their own materials (copied
-  // from the sources) make them Z-fight with each other, so drop them.
+  // In UIX only the backmost element of a canvas needs a material. With the
+  // materials copied from the sources, overlapping elements Z-fight, so drop
+  // them (the app puts a PrimitiveImage, which has one, at the back).
   const typeName = (c) => doc.Types[Number(c.Type.value ?? c.Type)];
   const stripMaterials = (slot) => {
     for (const c of slot.Components.Data) {
-      if (/FrooxEngine\.UIX\.Image$/.test(typeName(c))) c.Data.Material.Data = null;
-      if (/FrooxEngine\.UIX\.Text$/.test(typeName(c))) c.Data.Materials.Data = [];
+      const field = (name) => {
+        if (!c.Data[name]) throw new Error(`${code}: ${typeName(c)} on ${slot.Name.Data} has no ${name}`);
+        return c.Data[name];
+      };
+      if (/FrooxEngine\.UIX\.Image$/.test(typeName(c))) field("Material").Data = null;
+      if (/FrooxEngine\.UIX\.Text$/.test(typeName(c))) field("Materials").Data = [];
     }
     for (const child of slot.Children ?? []) stripMaterials(child);
   };
@@ -389,13 +394,14 @@ const postProcess = (bytes, code) => {
   walk(doc.Object);
   walk(doc.Assets);
 
-  // Drop assets nothing refers to any more (the materials above).
+  // Drop every asset nothing refers to any more (now: the materials above).
   for (;;) {
     const used = new Set();
-    const collect = (o, own) => {
-      if (Array.isArray(o)) return o.forEach((x) => (isRef(x) ? used.add(x) : collect(x, own)));
+    // Every id-like string except the `ID`s that define something.
+    const collect = (o) => {
+      if (Array.isArray(o)) return o.forEach((x) => (isRef(x) ? used.add(x) : collect(x)));
       if (!o || typeof o !== "object" || o._bsontype) return;
-      for (const [k, v] of Object.entries(o)) if (k !== "ID" && isRef(v)) used.add(v); else collect(v, own);
+      for (const [k, v] of Object.entries(o)) if (k !== "ID" && isRef(v)) used.add(v); else collect(v);
     };
     collect(doc.Object);
     for (const a of doc.Assets) collect(a.Data);
