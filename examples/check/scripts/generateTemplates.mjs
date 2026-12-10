@@ -330,9 +330,9 @@ const postProcess = (bytes, code) => {
   // In UIX only the backmost Image of a canvas needs a material. With the
   // materials copied from the sources, overlapping Images Z-fight, so drop
   // them (the app puts a PrimitiveImage, which has one, at the back). Texts
-  // keep theirs: a Text needs its material.
+  // keep theirs, which they need.
   const typeName = (c) => doc.Types[Number(c.Type.value ?? c.Type)];
-  const stripMaterials = (slot) => {
+  const stripImageMaterials = (slot) => {
     for (const c of slot.Components.Data) {
       const field = (name) => {
         if (!c.Data[name]) throw new Error(`${code}: ${typeName(c)} on ${slot.Name.Data} has no ${name}`);
@@ -340,9 +340,9 @@ const postProcess = (bytes, code) => {
       };
       if (/FrooxEngine\.UIX\.Image$/.test(typeName(c))) field("Material").Data = null;
     }
-    for (const child of slot.Children ?? []) stripMaterials(child);
+    for (const child of slot.Children ?? []) stripImageMaterials(child);
   };
-  stripMaterials(doc.Object);
+  stripImageMaterials(doc.Object);
 
   // Identical assets: same type and data once ids are left out and asset
   // references are replaced by the signature of what they point at.

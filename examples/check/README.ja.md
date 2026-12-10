@@ -75,7 +75,7 @@ Resonite で見た目を手直ししたいときは、ルートの README の「
 
 - レイアウト共通の props：`preferredWidth`・`preferredHeight`・`flexibleWidth`・`flexibleHeight`（LayoutElement の同名のフィールド。`-1` は指定なし）と、`active`（`Main` の Active）。
 - `padding` は、同じ名前の動的変数（DynamicField）を 4 つ置いて、上下左右に配っています。
-- UIX では、Image のマテリアルが必要なのはキャンバスの最背面の Image だけで、ほかの Image はなくてかまいません（それぞれが持つと、重なった Image どうしが Z ファイトします）。Text にはマテリアルが必要です。そのため、生成したテンプレートの Image はマテリアルを持たず、Text は持ちます。`src/app.tsx` のメインのパネルでは、マテリアルを持つ `PrimitiveImage` を最背面に置いています。
+- UIX では、マテリアルが必要な Image はキャンバスの最背面のものだけで、ほかの Image はなくてかまいません（それぞれが持つと、重なった Image どうしが Z ファイトします）。Text にはマテリアルが必要です。そのため、生成したテンプレートの Image はマテリアルを持たず、Text はマテリアルを残しています。`src/app.tsx` のメインのパネルでは、マテリアルを持つ `PrimitiveImage` を最背面に置いています。
 - Resonite のスライダーとテキスト入力は、手本になるコンポーネントが手元にないため使っていません。数値と文字列の引数は、決まった値を送るボタンの列で確認します。
 
 ### Function の props の呼び方
